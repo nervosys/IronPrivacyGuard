@@ -127,6 +127,25 @@ plan for:
   not through an SP 800-56C KDF. If you use MLS, your assessor must accept
   that construction.
 
+### Post-quantum migration
+
+Inventory the actual identity format, encryption and signature algorithms,
+recipient and signer fingerprints, hardware or managed-service custody, and
+client software for each flow. Track stored envelopes and backup copies by
+how long they must remain confidential. Record compatibility and a rotation
+owner for each recipient or trust store. Prioritize long-lived confidential
+data and keys whose hardware is hard to replace.
+[NSA transition guidance](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/)
+[ONCD, NSA and CISA joint statement](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662453/joint-statement-from-oncd-nsa-and-cisa-on-recent-advances-in-cryptographic-and/)
+
+`ipg-public-hybrid-v1` uses ML-KEM-768 with X25519 to establish encryption
+keys and ML-DSA-65 with Ed25519 for signatures. `ipg-public-p384-mldsa65-v1`
+adds ML-DSA-65 to signing while using P-384 for key agreement. Inventory
+these properties separately from the `--algorithm-policy fips` setting.
+Test recipient migration and restore before retiring the old keys. Moving
+new traffic to a hybrid format leaves existing envelopes under their
+original protection.
+
 ## 4. The MCP server
 
 Agents should reach IPG only through `ipg mcp` (or `ipg mcp-http`), started by
@@ -173,6 +192,23 @@ For `ipg mcp-http`:
 - Its listener is restricted to loopback.
 - On Unix, its bearer token file must be mode 600.
 - Do not put a proxy in front of it that exposes it beyond the host.
+
+### Defending the deployment from automated intrusions
+
+- Run the MCP process under a dedicated identity with access to only the
+  required work root, key references and secrets. Keep the policy and trust
+  store pin under the operator's control. Use a small operation allowlist and
+  require human approval for exposed private-key operations.
+- Keep the host and its management services on restricted network segments.
+  Use phishing-resistant MFA for human administration and disable legacy
+  authentication at the identity provider. Maintain an inventory of exposed
+  services and prioritize patching based on exposure and exploitation risk.
+- Send audit records and signed checkpoints off the host. Monitor repeated
+  denials, rate limits and failures to record calls. Exercise the response for
+  an exposed credential or a tampered log, including revoking the affected
+  credentials and checking the last independently stored checkpoint.
+
+[CISA defensive guidance](https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks)
 
 ## 5. Audit logging
 
