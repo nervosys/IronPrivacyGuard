@@ -129,22 +129,61 @@ plan for:
 
 ### Post-quantum migration
 
+The NSA's press release of 2026-12-02,
+["NSA Advises Immediate Transition to Post-Quantum Cryptography to Protect National Security Systems"](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/),
+tells owners, operators and vendors of National Security Systems to
+"inventory cryptographic dependencies, including public-key algorithms,
+digital signatures, and firmware validation mechanisms". It is addressed to
+National Security Systems; IPG does not claim any deployment meets it.
+Its companion advisory, "Immediate Actions to Push Toward Post-Quantum", is
+not mapped here.
+<!-- TODO(advisory-csa): map the specific actions of the NSA Cybersecurity
+Advisory "Immediate Actions to Push Toward Post-Quantum" (2026-12-01) once the
+owner supplies the PDF. Until then nothing below is attributed to it. -->
+The [ONCD, NSA and CISA joint statement](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662453/joint-statement-from-oncd-nsa-and-cisa-on-recent-advances-in-cryptographic-and/)
+of the same day reports that frontier AI companies disclosed "recent
+discoveries that impact the security of some cryptographic systems currently
+in use", judges that they "do not present an immediate and widespread
+threat", and urges industry and government to "expeditiously upgrade"
+infrastructure. It adds no obligation for IPG.
+
+What follows is IPG's own guidance, not a requirement of either document.
 Inventory the actual identity format, encryption and signature algorithms,
 recipient and signer fingerprints, hardware or managed-service custody, and
 client software for each flow. Track stored envelopes and backup copies by
 how long they must remain confidential. Record compatibility and a rotation
 owner for each recipient or trust store. Prioritize long-lived confidential
 data and keys whose hardware is hard to replace.
-[NSA transition guidance](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/)
-[ONCD, NSA and CISA joint statement](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662453/joint-statement-from-oncd-nsa-and-cisa-on-recent-advances-in-cryptographic-and/)
 
-`ipg-public-hybrid-v1` uses ML-KEM-768 with X25519 to establish encryption
-keys and ML-DSA-65 with Ed25519 for signatures. `ipg-public-p384-mldsa65-v1`
-adds ML-DSA-65 to signing while using P-384 for key agreement. Inventory
-these properties separately from the `--algorithm-policy fips` setting.
-Test recipient migration and restore before retiring the old keys. Moving
-new traffic to a hybrid format leaves existing envelopes under their
-original protection.
+**Which suite an identity uses.** The default is `ipg-public-v1`: X25519 key
+agreement and Ed25519 signatures, with no post-quantum component. A flow is
+post-quantum only if its identity was created with `--identity` set to one of
+the following.
+
+| Identity | Key establishment | Signatures |
+| --- | --- | --- |
+| `ipg-public-v1` (default) | X25519 | Ed25519 |
+| `ipg-public-hybrid-v1` | ML-KEM-768 with X25519 | Ed25519 with ML-DSA-65 |
+| `ipg-public-p384-v1` | P-384 ECDH | ECDSA P-384 |
+| `ipg-public-p384-mldsa65-v1` | P-384 ECDH, not post-quantum | ECDSA P-384 with ML-DSA-65 |
+
+Hybrid confidentiality is therefore available only in
+`ipg-public-hybrid-v1`, at ML-KEM-768 (NIST category 3), and the
+`--algorithm-policy fips` setting refuses it. Under that policy IPG offers no
+post-quantum key establishment at all. Inventory these properties separately
+from the policy setting. Test recipient migration and restore before retiring
+the old keys. Moving new traffic to a hybrid format leaves existing envelopes
+under their original protection.
+
+**What a later IronCrypto release would allow.** IronCrypto's unreleased
+branch adds an MLKEM1024-P384 hybrid KEM, which would permit a category-5
+hybrid (ML-KEM-1024 with P-384) alongside P-384 identities. It is available
+from the next IronCrypto release, which has no version number yet. IPG
+depends only on released crates, uses neither today, and defines no identity
+or envelope format for it. Adopting it would need a new format, written
+down and tested, and a decision on its policy status. Until then IPG's
+highest post-quantum level is category 3. Where a flow needs category 5,
+this release cannot supply it.
 
 ## 4. The MCP server
 
@@ -195,20 +234,35 @@ For `ipg mcp-http`:
 
 ### Defending the deployment from automated intrusions
 
-- Run the MCP process under a dedicated identity with access to only the
-  required work root, key references and secrets. Keep the policy and trust
-  store pin under the operator's control. Use a small operation allowlist and
-  require human approval for exposed private-key operations.
-- Keep the host and its management services on restricted network segments.
-  Use phishing-resistant MFA for human administration and disable legacy
-  authentication at the identity provider. Maintain an inventory of exposed
-  services and prioritize patching based on exposure and exploitation risk.
-- Send audit records and signed checkpoints off the host. Monitor repeated
-  denials, rate limits and failures to record calls. Exercise the response for
-  an exposed credential or a tampered log, including revoking the affected
-  credentials and checking the last independently stored checkpoint.
+CISA's alert of 2026-11-30,
+["Defending Against Malicious Use of Agentic Offensive Frameworks"](https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks),
+is operational. It does not mention cryptography, and nothing in this
+document takes cryptographic advice from it. Among the actions it urges, three
+bear on an MCP deployment:
 
-[CISA defensive guidance](https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks)
+- **Least privilege.** "Verify that accounts, roles, and processes operate
+  with the minimum permissions necessary", and give public-facing appliances
+  and service principals "access only to the internal resources they need".
+  For IPG: run the MCP process under a dedicated identity that reaches only
+  the work root, key references and secrets it needs.
+- **Exposure of secrets and credentials.** The alert asks for incident
+  response playbooks that cover "exposure of secrets or credentials". For
+  IPG: rehearse revoking an exposed credential, and checking the last
+  independently stored audit checkpoint after a suspected tampering.
+- **Outbound traffic.** "Examine outgoing network traffic for activity that
+  deviates from a system's normal operations." For IPG: watch the MCP host's
+  outbound connections as well as inbound ones. The alert also asks that logs
+  be collected and offloaded to a SIEM that defenders protect from tampering.
+
+The alert also lists limiting internet-facing assets, patch management,
+phishing-resistant MFA, eliminating legacy authentication and network
+segmentation; those apply to the host and its management services.
+
+The following is IPG's own hardening, not CISA's: keep the policy and trust
+store pin under the operator's control, use a small operation allowlist,
+require human approval for exposed private-key operations, send signed
+checkpoints off the host, and monitor repeated denials, rate limits and
+failures to record calls.
 
 ## 5. Audit logging
 

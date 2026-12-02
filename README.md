@@ -30,6 +30,10 @@ AWS KMS (over IronSocketLayer's TLS 1.3 client) included.
 Core software workflows require no external cryptographic programs or services.
 See [dependency boundaries](docs/DEPENDENCIES.md).
 
+The IronSecurity stack is IronCrypto, IronProof, IronEvidence, IronKeys, IronPKI,
+IronPrivacyGuard and IronSocketLayer. IronWall and IronFortress consume the
+stack; they are not members of it.
+
 Install the CLI from [crates.io](https://crates.io/crates/ipg):
 
 ```sh
@@ -242,7 +246,9 @@ ipg key public --key alice.ipg-secret.json --output alice.public.json --passphra
 ipg inspect --input alice.public.json
 ```
 
-For post-quantum protection, add `--identity ipg-public-hybrid-v1`. The identity
+Without `--identity`, key generation uses `ipg-public-v1` (X25519 and Ed25519),
+which has no post-quantum component. For post-quantum protection, add
+`--identity ipg-public-hybrid-v1`. The identity
 combines ML-KEM-768 with X25519 for encryption and ML-DSA-65 with Ed25519 for
 composite signatures and certificates, so each stays secure if either component is
 broken. Every other command is unchanged.
