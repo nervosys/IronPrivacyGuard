@@ -63,7 +63,7 @@ async def exercise(executable, directory):
     Path(path("message")).write_bytes(message)
     summary = {"sdk": importlib.metadata.version("mcp"), "sessions": [], "calls": 0}
 
-    async with connect() as client:
+    async with connect("--allow", "all") as client:
         assert client.protocol_version == "2025-11-25"
         catalog = await client.list_tools()
         checked = CheckedClient(client, catalog.tools)
@@ -166,7 +166,7 @@ async def exercise(executable, directory):
 
     # Structured signatures, approvals, audit logs and provenance get their own
     # session so each stays under the per-session rate limit.
-    async with connect() as client:
+    async with connect("--allow", "all") as client:
         checked = CheckedClient(client, (await client.list_tools()).tools)
         successor = await checked.call("key.generate", {"output": path("successor"), "passphrase_file": path("pass")})
         Path(path("document.json")).write_text('{"b": [1.0, 2], "a": "x"}')
@@ -219,7 +219,7 @@ async def exercise(executable, directory):
         prompts.append(params.message)
         return mcp_types.ElicitResult(action="accept", content={"approve": len(prompts) == 1})
 
-    async with connect("--require-approval", "trust.init", elicitation_callback=elicit) as client:
+    async with connect("--allow", "all", "--require-approval", "trust.init", elicitation_callback=elicit) as client:
         checked = CheckedClient(client, (await client.list_tools()).tools)
         await checked.call("trust.init", {"output": path("approved-store")})
         await checked.call("trust.init", {"output": path("declined-store")}, error="approval_declined")

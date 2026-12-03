@@ -14,7 +14,11 @@ struct Session {
 impl Session {
     fn new(flags: &[&str], elicitation: bool) -> Self {
         let dir = tempdir().unwrap();
-        let args: Vec<String> = flags.iter().map(|f| f.to_string()).collect();
+        // The complete registry unless the test names its own allowlist.
+        let mut args: Vec<String> = flags.iter().map(|f| f.to_string()).collect();
+        if !flags.contains(&"--allow") {
+            args.splice(0..0, ["--allow".to_string(), "all".to_string()]);
+        }
         let mut session = Self {
             server: Server::new(Config::parse(&args).unwrap()).unwrap(),
             dir,

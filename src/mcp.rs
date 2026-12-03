@@ -24,11 +24,47 @@ pub const MAX_TASK_BYTES: usize = 16 * 1024 * 1024;
 const POLL_INTERVAL_MS: u64 = 1000;
 const RELATED_TASK: &str = "io.modelcontextprotocol/related-task";
 
+/// Which operations an MCP session advertises and accepts. Least privilege by
+/// default: a host must name every operation that writes files, reads a
+/// passphrase or PIN, uses a private key, loads a key provider or reaches the
+/// network.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum Exposure {
+    /// No `--allow`: only the read-only operations, whose sole effect is reading
+    /// files the caller names (discovery, schemas, planning, verification,
+    /// inspection and hashing). See [`read_only_operations`].
+    #[default]
+    ReadOnly,
+    /// `--allow all`: the complete registry, as `ipg mcp` exposed before IPG 0.5.
+    All,
+    /// `--allow <ids>`: exactly the listed operation IDs.
+    Only(BTreeSet<String>),
+}
+
+/// True when an operation's only declared effect is reading files: it creates,
+/// replaces and appends nothing, reads no passphrase or PIN, loads no provider
+/// and makes no network call.
+pub fn is_read_only(id: &str) -> bool {
+    ontology::OPERATIONS
+        .iter()
+        .find(|o| o.0 == id)
+        .is_some_and(|o| o.4.iter().all(|effect| *effect == "read_file"))
+}
+
+/// The operations an `ipg mcp` session exposes when the host passes no `--allow`.
+pub fn read_only_operations() -> Vec<&'static str> {
+    ontology::OPERATIONS
+        .iter()
+        .map(|o| o.0)
+        .filter(|id| is_read_only(id))
+        .collect()
+}
+
 #[derive(Default)]
 pub struct Config {
     pub policy: Option<TrustPolicy>,
-    /// None exposes the complete registry. Some is a host-selected operation allowlist.
-    pub allowed: Option<BTreeSet<String>>,
+    /// The operations this session exposes; read-only unless the host says otherwise.
+    pub allowed: Exposure,
     /// Host execution policy, including any hardware key custody requirement.
     pub host: Host,
     /// ipg-audit-v1 log recording every executed tool call.
@@ -81,7 +117,11 @@ impl Config {
                     grant_root_fingerprint = Some(pair[1].clone())
                 }
                 "--allow" => {
-                    config.allowed = Some(pair[1].split(',').map(String::from).collect());
+                    config.allowed = if pair[1] == "all" {
+                        Exposure::All
+                    } else {
+                        Exposure::Only(pair[1].split(',').map(String::from).collect())
+                    };
                 }
                 "--key-custody" => {
                     config.host.custody = match pair[1].as_str() {
@@ -167,7 +207,7 @@ impl Config {
         Ok(config)
     }
     fn validate(&self) -> Result<()> {
-        if let Some(allowed) = &self.allowed
+        if let Exposure::Only(allowed) = &self.allowed
             && (allowed.is_empty()
                 || allowed
                     .iter()
@@ -192,6 +232,14 @@ impl Config {
                 "--require-approval must list known IPG operation IDs",
             ));
         }
+        if let Some(approval) = &self.approval
+            && approval.iter().any(|id| !self.allows(id))
+        {
+            return Err(Error::new(
+                "invalid_request",
+                "--require-approval names an operation this session does not expose; name it in --allow (without --allow only read-only operations are exposed)",
+            ));
+        }
         if let Some(log) = &self.audit_log {
             // The log must exist and verify before the session starts.
             crate::audit::scan(
@@ -207,9 +255,11 @@ impl Config {
         self.approval.as_ref().is_some_and(|a| a.contains(id))
     }
     fn allows(&self, id: &str) -> bool {
+        let governed = self.policy.is_none() || !id.starts_with("openpgp.");
         match &self.allowed {
-            Some(allowed) => allowed.contains(id),
-            None => self.policy.is_none() || !id.starts_with("openpgp."),
+            Exposure::Only(allowed) => allowed.contains(id),
+            Exposure::All => governed,
+            Exposure::ReadOnly => governed && is_read_only(id),
         }
     }
 }
@@ -329,6 +379,9 @@ fn instructions(config: &Config) -> String {
     } else {
         "Trust policy is optional unless the host starts with a pinned policy. All paths use the server working directory. Consult discovery and ontology before use."
     });
+    if config.allowed == Exposure::ReadOnly {
+        text.push_str(" The host exposes only read-only tools (discovery, planning, verification and inspection); operations that write files, use private keys or reveal secrets need the host to name them with --allow.");
+    }
     if let Some(approval) = &config.approval {
         text.push_str(&format!(
             " A person must approve each call to: {}. Clients without form elicitation cannot run them; a declined call returns approval_declined and must not be retried without new instructions.",

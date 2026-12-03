@@ -150,7 +150,10 @@ fn mcp_returns_outputs_and_hosts_can_deny_inline_data() {
             .handle(&ipg_json::to_vec(&json!({"jsonrpc":"2.0","id":"c","method":"tools/call","params":{"name":name,"arguments":args}})).unwrap())
             .unwrap()
     };
-    let mut server = session(Config::default());
+    let mut server = session(Config {
+        allowed: iron_privacy_guard::mcp::Exposure::All,
+        ..Config::default()
+    });
     let result = tool(
         &mut server,
         "ipg_trust_init",
@@ -163,7 +166,8 @@ fn mcp_returns_outputs_and_hosts_can_deny_inline_data() {
     assert!(fs::read_dir(dir.path()).unwrap().next().is_none());
 
     let args = |values: &[&str]| values.iter().map(|v| v.to_string()).collect::<Vec<_>>();
-    let mut denied = session(Config::parse(&args(&["--inline-data", "deny"])).unwrap());
+    let mut denied =
+        session(Config::parse(&args(&["--allow", "all", "--inline-data", "deny"])).unwrap());
     for (name, arguments) in [
         ("ipg_trust_init", json!({"output":"return:store"})),
         ("ipg_hash", json!({"input":data_uri(b"x")})),

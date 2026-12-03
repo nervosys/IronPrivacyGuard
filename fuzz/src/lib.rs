@@ -280,7 +280,7 @@ pub fn artifacts(data: &[u8]) {
 fn server(ready: bool) -> mcp::Server {
     // Plan is the only callable tool, including when fuzz data finishes initialization.
     let mut server = mcp::Server::new(mcp::Config {
-        allowed: Some(BTreeSet::from(["plan".into()])),
+        allowed: mcp::Exposure::Only(BTreeSet::from(["plan".into()])),
         policy: None,
         ..Default::default()
     })

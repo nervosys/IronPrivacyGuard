@@ -95,7 +95,7 @@ try {
   await writeFile(path("new-pass"), randomBytes(32), { mode: 0o600 });
   await writeFile(path("message"), message);
   let fingerprint, active, revoked, expired, verification;
-  await session("auto", [], async ({ catalog, call }) => {
+  await session("auto", ["--allow", "all"], async ({ catalog, call }) => {
     const document = (await call("discover")).document;
     assert.deepEqual([...catalog.keys()].sort(), document.operations.map((op) => "ipg_" + op.id.replaceAll(".", "_")).sort());
     summary.tools = catalog.size;

@@ -159,7 +159,10 @@ fn catalog_is_complete_with_resolvable_schemas_and_annotations() {
             _ => {}
         }
     }
-    let catalog = mcp::tool_catalog(&Config::default());
+    let catalog = mcp::tool_catalog(&Config {
+        allowed: mcp::Exposure::All,
+        ..Config::default()
+    });
     let tools = catalog["tools"].as_array().unwrap();
     assert_eq!(tools.len(), iron_privacy_guard::ontology::OPERATIONS.len());
     let names: BTreeSet<_> = tools.iter().map(|t| t["name"].as_str().unwrap()).collect();
@@ -223,7 +226,7 @@ fn notifications_cannot_execute_tools_and_allowlist_is_enforced() {
     let dir = iron_privacy_guard::files::tempdir().unwrap();
     let target = dir.path().join("not-created");
     let mut server = ready(Config {
-        allowed: Some(["discover".into()].into_iter().collect()),
+        allowed: iron_privacy_guard::mcp::Exposure::Only(["discover".into()].into_iter().collect()),
         policy: None,
         ..Default::default()
     });
@@ -237,7 +240,11 @@ fn notifications_cannot_execute_tools_and_allowlist_is_enforced() {
         tool(&mut server, "ipg_trust_init", json!({"output":target}))["error"]["code"],
         -32602
     );
-    let mut server = ready(Config::default());
+    // Even with the tool exposed, a notification never executes it.
+    let mut server = ready(Config {
+        allowed: mcp::Exposure::All,
+        ..Config::default()
+    });
     assert!(send(&mut server,json!({"jsonrpc":"2.0","method":"tools/call","params":{"name":"ipg_trust_init","arguments":{"output":target}}})).is_none());
     assert!(!target.exists());
 }
@@ -274,7 +281,7 @@ fn host_policy_cannot_be_omitted_replaced_or_cleared() {
     };
     let mut server = ready(Config {
         policy: Some(pinned.clone()),
-        allowed: None,
+        allowed: iron_privacy_guard::mcp::Exposure::All,
         ..Default::default()
     });
     let args = json!({"input":path("missing"),"output":path("out"),"recipient":path("public"),"expected_fingerprint":key.public.fingerprint});
@@ -483,7 +490,7 @@ fn host_policy_allows_a_trusted_workflow_and_reports_its_digest() {
             store: path("store"),
             expected_digest: digest.clone(),
         }),
-        allowed: None,
+        allowed: iron_privacy_guard::mcp::Exposure::All,
         ..Default::default()
     });
     for (name, args) in [
@@ -541,4 +548,100 @@ fn oversized_mcp_subprocess_frame_emits_protocol_error_and_exits() {
     let response: Value = ipg_json::from_slice(&output.stdout).unwrap();
     assert_eq!(response["jsonrpc"], "2.0");
     assert_eq!(response["error"]["code"], -32600);
+}
+
+/// CISA's "Use principles of least privilege": without `--allow`, `ipg mcp`
+/// exposes only operations whose sole effect is reading named files. Anything
+/// that writes, reads a passphrase or PIN, uses a private key, loads a provider
+/// or reaches the network needs the host to name it; `--allow all` restores
+/// the complete registry.
+#[test]
+fn default_exposure_is_read_only_and_allow_all_restores_the_registry() {
+    use iron_privacy_guard::ontology::OPERATIONS;
+    let names = |config: &Config| -> BTreeSet<String> {
+        mcp::tool_catalog(config)["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|t| t["name"].as_str().unwrap().to_owned())
+            .collect()
+    };
+    let parse =
+        |args: &[&str]| Config::parse(&args.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+    let default = parse(&[]).unwrap();
+    assert_eq!(default.allowed, mcp::Exposure::ReadOnly);
+    let exposed = names(&default);
+    let expected: BTreeSet<String> = mcp::read_only_operations()
+        .into_iter()
+        .map(mcp::tool_name)
+        .collect();
+    assert_eq!(exposed, expected);
+    // Every default tool's declared effects are reads; none writes, unlocks a
+    // key, reads a PIN, loads a provider or uses the network.
+    for (id, _, _, _, effects) in OPERATIONS {
+        if exposed.contains(&mcp::tool_name(id)) {
+            assert!(
+                effects.iter().all(|e| *e == "read_file"),
+                "{id}: {effects:?}"
+            );
+        }
+    }
+    for hidden in [
+        "sign",
+        "decrypt",
+        "key.generate",
+        "key.public",
+        "key.rewrap",
+        "key.rotate",
+        "openpgp.key.export",
+        "openpgp.decrypt",
+        "hardware.key.generate",
+        "kms.key.bind",
+        "tpm.key.delete",
+        "backup.combine",
+        "mls.export",
+        "trust.init",
+        "trust.add",
+        "audit.append",
+        "audit.checkpoint",
+        "encrypt",
+        "message.open",
+        "stream.decrypt",
+    ] {
+        assert!(!exposed.contains(&mcp::tool_name(hidden)), "{hidden}");
+    }
+    for shown in [
+        "discover",
+        "ontology",
+        "plan",
+        "verify",
+        "inspect",
+        "hash",
+        "trust.status",
+        "audit.verify",
+    ] {
+        assert!(exposed.contains(&mcp::tool_name(shown)), "{shown}");
+    }
+    // A hidden tool cannot be called by name, and has no effect.
+    let dir = iron_privacy_guard::files::tempdir().unwrap();
+    let target = dir.path().join("not-created");
+    let mut server = ready(parse(&[]).unwrap());
+    assert_eq!(
+        tool(&mut server, "ipg_trust_init", json!({"output":target}))["error"]["code"],
+        -32602
+    );
+    assert!(!target.exists());
+    // --allow all is the documented way back to the full registry.
+    let all = parse(&["--allow", "all"]).unwrap();
+    assert_eq!(all.allowed, mcp::Exposure::All);
+    assert_eq!(names(&all).len(), OPERATIONS.len());
+    let mut server = ready(all);
+    tool(&mut server, "ipg_trust_init", json!({"output":target}));
+    assert!(target.exists());
+    // "all" is not an operation ID to mix with others.
+    assert!(parse(&["--allow", "all,sign"]).is_err());
+    // Approval for a tool the session does not expose is a startup error, so a
+    // host cannot believe it exposed decrypt behind approval when it did not.
+    assert!(parse(&["--require-approval", "decrypt"]).is_err());
+    parse(&["--allow", "decrypt", "--require-approval", "decrypt"]).unwrap();
 }

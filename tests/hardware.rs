@@ -388,7 +388,8 @@ fn mcp_hosts_pin_key_custody_at_startup() {
     let dir = iron_privacy_guard::files::tempdir().unwrap();
     let path = |name: &str| dir.path().join(name).display().to_string();
     fs::write(path("pass"), PASSWORD).unwrap();
-    let mut server = Server::new(parse(&["--key-custody", "hardware"]).unwrap()).unwrap();
+    let mut server =
+        Server::new(parse(&["--allow", "all", "--key-custody", "hardware"]).unwrap()).unwrap();
     let init = json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"t","version":"1"}}});
     let ready = server.handle(&ipg_json::to_vec(&init).unwrap()).unwrap();
     assert!(

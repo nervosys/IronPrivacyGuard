@@ -284,11 +284,13 @@ fn mls_operations_respect_custody_grants_and_binding_expiry() {
     assert_eq!(added.unwrap_err(), "key_expired");
 }
 
+/// A session over the complete registry (`--allow all`) plus the given flags.
 fn mcp_session(flags: &[String]) -> iron_privacy_guard::mcp::Server {
-    let mut server = iron_privacy_guard::mcp::Server::new(
-        iron_privacy_guard::mcp::Config::parse(flags).unwrap(),
-    )
-    .unwrap();
+    let mut all = vec!["--allow".to_string(), "all".to_string()];
+    all.extend_from_slice(flags);
+    let mut server =
+        iron_privacy_guard::mcp::Server::new(iron_privacy_guard::mcp::Config::parse(&all).unwrap())
+            .unwrap();
     for message in [
         json!({"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2025-11-25",
             "capabilities":{},"clientInfo":{"name":"t","version":"1"}}}),

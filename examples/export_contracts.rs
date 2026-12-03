@@ -7,8 +7,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     fs::create_dir_all(root.join("schemas"))?;
     fs::write(
         root.join("schemas/mcp-tools.json"),
+        // The complete catalog: every tool a host can expose with --allow.
         ipg_json::to_vec_pretty(&iron_privacy_guard::mcp::tool_catalog(
-            &iron_privacy_guard::mcp::Config::default(),
+            &iron_privacy_guard::mcp::Config {
+                allowed: iron_privacy_guard::mcp::Exposure::All,
+                ..Default::default()
+            },
         ))?,
     )?;
     fs::write(

@@ -190,8 +190,16 @@ fn mcp_hosts_record_every_executed_tool_call() {
     fs::write(f.path("document"), b"audited document").unwrap();
     let args = |values: &[&str]| values.iter().map(|v| v.to_string()).collect::<Vec<_>>();
     assert!(Config::parse(&args(&["--audit-log", &f.path("missing.log")])).is_err());
-    let mut server =
-        Server::new(Config::parse(&args(&["--audit-log", &f.path("host.log")])).unwrap()).unwrap();
+    let mut server = Server::new(
+        Config::parse(&args(&[
+            "--allow",
+            "all",
+            "--audit-log",
+            &f.path("host.log"),
+        ]))
+        .unwrap(),
+    )
+    .unwrap();
     let mut send = |value: Value| server.handle(&ipg_json::to_vec(&value).unwrap());
     send(
         json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25",

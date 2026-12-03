@@ -387,7 +387,7 @@ def exercise(executable, emulator, port, directory):
             {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "ipg_sign", "arguments": {
                 "input": str(directory / "plain"), "output": str(directory / f"mcp-{custody}"), "key": key_path}}},
         ]
-        result = subprocess.run([str(executable), "mcp", "--key-custody", custody], capture_output=True, timeout=60,
+        result = subprocess.run([str(executable), "mcp", "--allow", "sign", "--key-custody", custody], capture_output=True, timeout=60,
                                 input=b"".join(json.dumps(m).encode() + b"\n" for m in messages), env=environment)
         calls += 1
         content = json.loads(result.stdout.splitlines()[1])["result"]["structuredContent"]

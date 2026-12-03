@@ -117,7 +117,7 @@ fn http_transport_authenticates_and_scopes_sessions() {
         "policy_mismatch"
     );
     assert_eq!(
-        HttpServer::bind(&args(&["--require-approval", "sign"]))
+        HttpServer::bind(&args(&["--allow", "sign", "--require-approval", "sign"]))
             .err()
             .unwrap()
             .code,
@@ -207,9 +207,10 @@ fn http_transport_authenticates_and_scopes_sessions() {
         &in_session,
         json!({"jsonrpc":"2.0","id":2,"method":"tools/list"}),
     );
+    // Without --allow the HTTP transport exposes only the read-only tools too.
     assert_eq!(
         listed.json()["result"]["tools"].as_array().unwrap().len(),
-        82
+        iron_privacy_guard::mcp::read_only_operations().len()
     );
     let file = dir.path().join("data").display().to_string();
     std::fs::write(&file, b"over http").unwrap();

@@ -746,7 +746,15 @@ fn host_policy_hides_openpgp_tools_unless_allowed() {
             .map(|t| t["name"].as_str().unwrap().to_owned())
             .collect()
     };
-    assert!(names(&Config::default()).contains(&"ipg_openpgp_encrypt".to_string()));
+    let all = Config {
+        allowed: iron_privacy_guard::mcp::Exposure::All,
+        ..Config::default()
+    };
+    assert!(names(&all).contains(&"ipg_openpgp_encrypt".to_string()));
+    // Without --allow only read-only tools are exposed: verification, never encryption.
+    let default = names(&Config::default());
+    assert!(default.contains(&"ipg_openpgp_verify".to_string()));
+    assert!(!default.contains(&"ipg_openpgp_encrypt".to_string()));
     let dir = iron_privacy_guard::files::tempdir().unwrap();
     let store = dir.path().join("store.json");
     let empty = iron_privacy_guard::trust::TrustStore::default();
@@ -757,6 +765,7 @@ fn host_policy_hides_openpgp_tools_unless_allowed() {
     };
     let governed = Config {
         policy: Some(policy.clone()),
+        allowed: iron_privacy_guard::mcp::Exposure::All,
         ..Config::default()
     };
     let listed = names(&governed);
@@ -764,7 +773,7 @@ fn host_policy_hides_openpgp_tools_unless_allowed() {
     assert!(!listed.iter().any(|n| n.starts_with("ipg_openpgp_")));
     let explicit = Config {
         policy: Some(policy),
-        allowed: Some(["openpgp.verify".to_string()].into()),
+        allowed: iron_privacy_guard::mcp::Exposure::Only(["openpgp.verify".to_string()].into()),
         ..Config::default()
     };
     assert_eq!(names(&explicit), vec!["ipg_openpgp_verify".to_string()]);
