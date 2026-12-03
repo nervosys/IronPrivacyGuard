@@ -106,7 +106,7 @@ refuses:
 
 - Argon2id;
 - ChaCha20-Poly1305;
-- Curve25519 and hybrid identities;
+- Curve25519 and the `ipg-public-hybrid-v1` identity;
 - Shamir backups;
 - OpenPGP;
 - MLS suites 1 and 3.
@@ -114,41 +114,122 @@ refuses:
 What remains:
 
 - P-384 identities, optionally with ML-DSA-65;
-- AES-256-GCM, SHA-384 and ML-KEM-768;
+- the category-5 hybrid identity `ipg-public-mlkem1024-p384-v1`, which is the
+  default identity under this policy;
+- AES-256-GCM, SHA-384, PBKDF2-HMAC-SHA-512, ML-KEM-768 and ML-KEM-1024;
 - MLS suite 7.
 
 See [MCP.md](MCP.md#algorithm-policy) for the full list. Two consequences to
 plan for:
 
-- **Identities:** must be `ipg-public-p384-v1` or
-  `ipg-public-p384-mldsa65-v1`. Create them under this policy from the start,
-  rather than converting software Curve25519 identities later.
+- **Identities:** must be `ipg-public-p384-v1`, `ipg-public-p384-mldsa65-v1`
+  or `ipg-public-mlkem1024-p384-v1`. Create them under this policy from the
+  start, rather than converting software Curve25519 identities later.
 - **MLS suite 7:** its key schedule derives keys with HKDF over labelled inputs,
   not through an SP 800-56C KDF. If you use MLS, your assessor must accept
   that construction.
 
+Every component of `ipg-public-mlkem1024-p384-v1` is a FIPS-approved
+algorithm: ML-KEM-1024, ECDH and ECDSA on P-384, SHA3-256 (the KEM's
+combiner), HMAC-SHA-384 in HKDF, AES-256-GCM, ML-DSA-87, and PBKDF2 with
+HMAC-SHA-512 for its sealed software secret. Whether your assessor accepts the
+hybrid KEM's construction (an Internet-Draft combiner, see below) is theirs to
+decide; none of it runs in a validated module.
+
+### The exclusive CNSA hybrid profile
+
+`--algorithm-policy cnsa` (and `IPG_ALGORITHM_POLICY=cnsa`) implies `fips` and
+narrows it to one identity, `ipg-public-mlkem1024-p384-v1`. Under it IPG
+generates, encrypts to, decrypts with, signs with and verifies only that
+identity. It refuses:
+
+- every other identity suite, including P-384 identities and the
+  hardware, TPM and KMS identities built on them, whose key establishment is
+  P-384 alone;
+- MLS (no cipher suite has a post-quantum key exchange), OpenPGP and Shamir
+  backups;
+- TPM attestation, whose certificate chains use RSA and ECDSA outside the
+  profile.
+
+The profile's algorithms, by role, are listed in IPG's ontology
+(`ipg discover`, `suites.cnsa_profile`) and in `MLKEM1024_P384_ALGORITHMS`:
+
+| Role | Algorithm | CSA PP-26-4956 appendix |
+| --- | --- | --- |
+| Key establishment | ML-KEM-1024 with ECDH P-384 (IronCrypto's MLKEM1024-P384) | Table I (ML-KEM-1024), Table II (ECDH P-384) |
+| KEM combiner | SHA3-256, inside IronCrypto | **Outside both tables** (see below) |
+| Key derivation | HKDF-SHA-384 over the KEM secret | Table I (SHA-384) |
+| Content encryption | AES-256-GCM | Table I (AES-256) |
+| Signatures | ECDSA P-384 with SHA-384 **and** ML-DSA-87, both required | Table II (ECDSA P-384), Table I (ML-DSA-87) |
+| Fingerprints | SHA-384 | Table I |
+| Secret-key sealing | PBKDF2-HMAC-SHA-512 and AES-256-GCM | Table I (SHA-512, AES-256) |
+
+A test, `cnsa_profile_admits_no_outsider` in `src/crypto.rs`, enumerates this
+list against the two tables and fails on any outsider but the combiner, and
+checks that the profile admits no other identity suite;
+`tests/default_identity.rs` checks the refusals end to end.
+
+The profile is hybrid by design, not lattice-alone: IronSecurity's policy pairs
+each CNSA 2.0 lattice algorithm with its P-384 counterpart from CNSA 1.0, so
+confidentiality and authenticity hold while either half does. That is a
+stricter local policy built from CNSA 2.0 and CNSA 1.0 components, not CNSA
+2.0 as listed, and it is not "CNSA 2.0 compliant": nothing here is assessed,
+and CNSA 2.0 for National Security Systems assumes validated modules, which
+IronCrypto is not.
+
+**Two known gaps, both in IronCrypto:**
+
+- **The KEM's combiner is SHA3-256.** IronCrypto's MLKEM1024-P384 follows
+  draft-irtf-cfrg-concrete-hybrid-kems, whose combiner hashes the two shared
+  secrets with SHA3-256. CSA Table I allows SHA-3 only "for internal hardware
+  functionality". IronCrypto has no SHA-384-based combiner for ML-KEM-1024
+  with P-384, and IPG does not write combiners of its own. When IronCrypto
+  provides one, a successor identity format will adopt it. Until then, if your
+  assessor reads Table I strictly, record this component in your POA&M.
+- **Two signatures, not a composite.** The signature is an ECDSA P-384
+  signature followed by an ML-DSA-87 signature over the same framed message,
+  and both must verify. IronCrypto is adding the MLDSA87-ECDSA-P384-SHA512
+  composite of draft-ietf-lamps-pq-composite-sigs; once it is released, a
+  successor format will use it over the same two key pairs.
+
+TLS and SSH are not IPG's: it has no negotiating peer and nothing to offer or
+accept. Its only network client is the KMS provider's TLS to AWS, through
+IronSocketLayer, which this profile does not use.
+
 ### Post-quantum migration
 
-The NSA's press release of 2026-12-02,
-["NSA Advises Immediate Transition to Post-Quantum Cryptography to Protect National Security Systems"](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/),
-tells owners, operators and vendors of National Security Systems to
-"inventory cryptographic dependencies, including public-key algorithms,
-digital signatures, and firmware validation mechanisms". It is addressed to
-National Security Systems; IPG does not claim any deployment meets it.
-Its companion advisory, "Immediate Actions to Push Toward Post-Quantum", is
-not mapped here.
-<!-- TODO(advisory-csa): map the specific actions of the NSA Cybersecurity
-Advisory "Immediate Actions to Push Toward Post-Quantum" (2026-12-01) once the
-owner supplies the PDF. Until then nothing below is attributed to it. -->
-The [ONCD, NSA and CISA joint statement](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662453/joint-statement-from-oncd-nsa-and-cisa-on-recent-advances-in-cryptographic-and/)
-of the same day assesses that "recent SI advances do not present an
-immediate and widespread threat to that cryptography" (SI is Super
-Intelligence; NSA's press release says "Frontier SI companies" disclosed
-"recent discoveries that impact the security of some cryptographic systems
-currently in use", without naming them), and urges industry and government
-to "expeditiously upgrade" infrastructure. It adds no obligation for IPG.
+**Which suite an identity uses.** Since IPG 0.5, `key.generate` without
+`--identity` makes the post-quantum hybrid `ipg-public-hybrid-v1`, and under
+`--algorithm-policy fips` or `cnsa` it makes `ipg-public-mlkem1024-p384-v1`.
+Before 0.5 it made `ipg-public-v1`, with no post-quantum component; that
+suite is still available by name. A flow is post-quantum only if its
+recipient's identity is one of the hybrids below.
 
-What follows is IPG's own guidance, not a requirement of either document.
+| Identity | Key establishment | Signatures | Level |
+| --- | --- | --- | --- |
+| `ipg-public-v1` (default before 0.5) | X25519 | Ed25519 | classical |
+| `ipg-public-hybrid-v1` (default) | ML-KEM-768 with X25519, HKDF-SHA-256, ChaCha20-Poly1305 | Ed25519 with ML-DSA-65 | category 3 |
+| `ipg-public-mlkem1024-p384-v1` (default under `fips` and `cnsa`) | MLKEM1024-P384, HKDF-SHA-384, AES-256-GCM | ECDSA P-384 and ML-DSA-87, both required | category 5 |
+| `ipg-public-p384-v1` | P-384 ECDH | ECDSA P-384 | classical (CNSA 1.0 curve) |
+| `ipg-public-p384-mldsa65-v1` | P-384 ECDH, not post-quantum | ECDSA P-384 with ML-DSA-65 | signatures only |
+
+IPG's highest post-quantum level is now category 5, in
+`ipg-public-mlkem1024-p384-v1`. It is available in software only: PKCS#11,
+TPM and KMS identities are P-384, because none of those providers holds
+ML-KEM keys through IPG.
+
+**Migrating.** Existing identities and their artifacts are unchanged and stay
+readable: an `ipg-public-v1` envelope still decrypts and its signatures still
+verify. To move a correspondent, generate a hybrid identity, pin and
+distribute its fingerprint, link it to the old one with `key.rotate`
+(`rotation.verify` checks the chain from the old pin), move new traffic to it,
+and retire the old identity with `key.revoke` or `trust.revoke` once its
+envelopes and backups no longer need it. Moving new traffic leaves existing
+envelopes under their original protection, so re-encrypt stored data that
+must stay confidential for long. Test recipient migration and restore before
+retiring the old keys.
+
+What follows is IPG's own guidance, not a requirement of any document below.
 Inventory the actual identity format, encryption and signature algorithms,
 recipient and signer fingerprints, hardware or managed-service custody, and
 client software for each flow. Track stored envelopes and backup copies by
@@ -156,47 +237,145 @@ how long they must remain confidential. Record compatibility and a rotation
 owner for each recipient or trust store. Prioritize long-lived confidential
 data and keys whose hardware is hard to replace.
 
-**Which suite an identity uses.** The default is `ipg-public-v1`: X25519 key
-agreement and Ed25519 signatures, with no post-quantum component. A flow is
-post-quantum only if its identity was created with `--identity` set to one of
-the following.
+### Government advisories and research, 2026-11-30 to 2026-12-02
 
-| Identity | Key establishment | Signatures |
+These are the documents this section maps. Nothing here is a statement of
+compliance with any of them: they are advisories, nobody certifies
+conformance to them, and IPG has not been assessed against them. IronCrypto,
+which does IPG's cryptography, is not CMVP validated.
+
+1. **NSA**, press release, 2026-12-02: *NSA Advises Immediate Transition to
+   Post-Quantum Cryptography to Protect National Security Systems*,
+   <https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/>.
+2. **ONCD, NSA and CISA**, joint statement (NSA's copy), 2026-12-02: *Joint
+   Statement from ONCD, NSA, and CISA on Recent Advances in Cryptographic and
+   Cybersecurity Capabilities*,
+   <https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662453/joint-statement-from-oncd-nsa-and-cisa-on-recent-advances-in-cryptographic-and/>.
+3. **ONCD, NSA and CISA**, the same joint statement (CISA's copy), released
+   2026-12-02: *Joint Statement on Recent Advances in Cryptographic and
+   Cybersecurity Capabilities*, subtitled *Importance of Coordination Across
+   Industries to Protect our Digital Infrastructure and the American People*,
+   <https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities>.
+   It cites Executive Order 14412, "Securing the Nation Against Advanced
+   Cryptographic Attacks".
+4. **NSA**, Cybersecurity Advisory PP-26-4956, December 2026, Ver 1.0:
+   *Immediate Actions to Push Toward Post-Quantum*,
+   <https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF>.
+   The site refuses automated retrieval; the owner supplied the PDF on
+   2026-12-03 (SHA-256
+   `5a77407358a0a585ac3821895e3aeba12503cc3f55a0ee152f4c0d1ebbce786a`). It is
+   not kept in this repository.
+5. **CISA**, alert, 2026-11-30: *Defending Against Malicious Use of Agentic
+   Offensive Frameworks*,
+   <https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks>.
+6. **CISA, the U.S. Army and federal partners**, 2026-12-02: *Defense Critical
+   Infrastructure Community Coordination Guide*,
+   <https://www.cisa.gov/resources-tools/resources/defense-critical-infrastructure-community-coordination-guide>.
+7. **Anthropic**, formal-math `lattices/`, pinned at commit
+   [487d55985d80f85f6b749248c513ec43eae38336](https://github.com/anthropics/formal-math/tree/487d55985d80f85f6b749248c513ec43eae38336/lattices)
+   ([README](https://github.com/anthropics/formal-math/blob/main/lattices/README.md)),
+   November 2026, with four papers:
+   1. *Galactic quasi-polynomial quantum algorithms for integral and module
+      lattices*, `lattices/papers/01-quasi-polynomial-quantum-algorithms.pdf`;
+   2. *Approximate search SVP reduces to SIS and SIVP and, quantumly, to LWE
+      and GapSVP*, `lattices/papers/02-search-svp-to-sis-and-lwe.pdf`;
+   3. *A converse of the dual attack, and a quantum equivalence of SIVP and
+      LWE at small noise rates*, `lattices/papers/03-converse-of-the-dual-attack.pdf`;
+   4. *Public-key encryption from GapSVP within Õ(n), classically: an adaptive
+      reduction to decision LWE in dimension kn with exponential modulus*,
+      `lattices/papers/04-pke-from-gapsvp-classical.pdf`.
+8. **Cryptography Incident Review Group**, 2026-11-30: *Initial Assessment of
+   Anthropic's Findings on Lattice Cryptography*,
+   <https://cirg.org/statements/1/>
+   ([archived](https://web.archive.org/web/20261130231515/https://cirg.org/statements/1/)).
+
+The research results (7 and 8) are discussed in
+[SECURITY.md](../SECURITY.md#research-results-and-expert-assessments).
+
+#### The Cybersecurity Advisory's six actions (source 4)
+
+The advisory's own disclaimer: reference to any product "does not constitute
+or imply its endorsement, recommendation, or favoring by the United States
+Government, and this guidance shall not be used for advertising or product
+endorsement purposes." This mapping is not an endorsement and must not be
+presented as one. Each action's heading is quoted.
+
+| Action | What IPG does | What the operator does |
 | --- | --- | --- |
-| `ipg-public-v1` (default) | X25519 | Ed25519 |
-| `ipg-public-hybrid-v1` | ML-KEM-768 with X25519 | Ed25519 with ML-DSA-65 |
-| `ipg-public-p384-v1` | P-384 ECDH | ECDSA P-384 |
-| `ipg-public-p384-mldsa65-v1` | P-384 ECDH, not post-quantum | ECDSA P-384 with ML-DSA-65 |
+| 1. "Inventory where cryptography is currently used" | Every IPG artifact names its suite; nothing is inferred or negotiated. `ipg inspect` reports an artifact's identity format, envelope suite or signature algorithm without unlocking anything, so stored envelopes and trust stores can be inventoried. `ipg ontology` lists the suites and the IronCrypto algorithms each operation uses, and `ipg algorithms` exports IronCrypto's registry. The action flags "elliptic curves other than P-384 or P-521 for ECDH or ECDSA, EdDSA": `ipg-public-v1` and `ipg-public-hybrid-v1` use X25519 and Ed25519 and belong on that list; so does OpenPGP. | Enumerate the systems that use IPG, their identities, owners and the data's protection lifetime, and produce the product list the action asks for. IPG describes itself, not your system. |
+| 2. "Move TLS services to TLS 1.3 with approved crypto profiles" | IPG runs no TLS service and has no negotiating peer. Its one TLS client, the AWS KMS provider, uses TLS 1.3 through IronSocketLayer; with `IPG_KMS_FIPS=1` it narrows key exchange to P-384 or P-256 with AES-GCM. That client offers no RFC 10024 hybrid group, and P-256 is a curve the advisory asks to remove. Changing it belongs to IronKeys and IronSocketLayer. | Configure the TLS services around IPG, including the MCP HTTP transport if it is ever exposed beyond loopback (it must not be). |
+| 3. "Stand up PQC Certificate Authorities and roots of trust" | Not a CA. Trust snapshots pin identities by fingerprint, and under the CNSA profile only `ipg-public-mlkem1024-p384-v1` identities can be used. TPM attestation verifies vendor RSA and ECDSA certificate chains; it is refused under the CNSA profile. | Operate the CAs and roots of trust (IronPKI in this stack). |
+| 4. "Replace or reconfigure certificates, PKI, and code signing" | IPG's signing operations (detached, JSON, DSSE provenance, stream, approval, audit checkpoint, revocation, validity, rotation and grant) sign with the signer identity's suite, so an `ipg-public-mlkem1024-p384-v1` signer produces `ecdsa-p384-mldsa87`, both signatures required. `key.rotate` links an old identity to its successor; `trust.revoke` removes the old one from a snapshot. | Re-sign artifacts with post-quantum identities, track who owns each signing identity, remove old identities from trust stores, and include identities that cannot change in the mitigation plan. |
+| 5. "Update and upgrade software and firmware to enable PQC" | New identities default to a hybrid (`ipg-public-hybrid-v1`, or `ipg-public-mlkem1024-p384-v1` under `fips`), so no non-PQC default is left in place for software keys. For the action's "configure the product to exclusively use the approved cryptography profile", `--algorithm-policy cnsa` permits only the category-5 hybrid identity and refuses every other suite and mechanism; a test enumerates the profile and fails on any outsider (see section 3). | Upgrade IPG and IronCrypto, set `--algorithm-policy cnsa` (MCP) or `IPG_ALGORITHM_POLICY=cnsa` (direct CLI) where the profile is required, and record hardware, TPM and KMS identities, which stay P-384-only, as risks in the mitigation plan. |
+| 6. "Triage non-upgradable systems and add live detection for residual weak cryptography" | IPG sends no traffic of its own to detect. `ipg inspect` finds classical envelopes and identities at rest. For the action's interim, "update to use CNSA 1.0 algorithms", the P-384 identities and hardware, TPM and KMS custody remain available outside the CNSA profile. | Mitigation plans, isolation and live traffic detection. |
 
-Hybrid confidentiality is therefore available only in
-`ipg-public-hybrid-v1`, at ML-KEM-768 (NIST category 3), and the
-`--algorithm-policy fips` setting refuses it. Under that policy IPG offers no
-post-quantum key establishment at all. Inventory these properties separately
-from the policy setting. Test recipient migration and restore before retiring
-the old keys. Moving new traffic to a hybrid format leaves existing envelopes
-under their original protection.
+#### The press release (source 1)
 
-**What a later IronCrypto release would allow.** IronCrypto's unreleased
-branch adds an MLKEM1024-P384 hybrid KEM, which would permit a category-5
-hybrid (ML-KEM-1024 with P-384) alongside P-384 identities. It is available
-from the next IronCrypto release, which has no version number yet. IPG
-depends only on released crates, uses neither today, and defines no identity
-or envelope format for it. Adopting it would need a new format, written
-down and tested, and a decision on its policy status. Until then IPG's
-highest post-quantum level is category 3. Where a flow needs category 5,
-this release cannot supply it.
+It is addressed to National Security Systems, and IPG does not claim any
+deployment meets it. It asks organizations to "inventory cryptographic
+dependencies, including public-key algorithms, digital signatures, and
+firmware validation mechanisms" (IPG's part is as for action 1 above). Its
+other actions map as follows:
+
+- "Prioritize quantum-resistant firmware signatures and hardware roots of
+  trust ...": IPG signs no firmware and is not a root of trust.
+- "Specify CNSA 2.0 requirements in acquisitions and prioritize appropriately
+  validated products.": IronCrypto is not CMVP validated, so IPG is not an
+  appropriately validated product, whatever algorithms it offers.
+- "Develop transition plans for fielded equipment ...": the operator's.
+- "Ensure systems support cryptographic agility ...": suites are named in
+  every artifact and new ones are added beside old ones, which is how the
+  category-5 identity arrived without changing any existing format. IPG does
+  not yet consult IronCrypto's run-time assumption controls.
+- "Track and report quantum-vulnerable systems ...": the operator's.
+
+#### The joint statement (sources 2 and 3)
+
+Both copies carry the same text. It assesses that "recent SI advances do not
+present an immediate and widespread threat to that cryptography" (SI is Super
+Intelligence; the NSA's press release says "Frontier SI companies" disclosed
+"recent discoveries that impact the security of some cryptographic systems
+currently in use", without naming them), and urges industry and government
+to "expeditiously upgrade our digital infrastructure". It adds no concrete
+action for IPG; the hybrid default and the category-5 identity are IPG's
+upgrade.
+
+#### The CISA alert (source 5)
+
+Operational, with nothing on cryptography. See
+[Defending the deployment from automated intrusions](#defending-the-deployment-from-automated-intrusions)
+in section 4. For its "Use principles of least privilege", `ipg mcp` now
+exposes only read-only tools unless the host names more.
+
+#### The coordination guide (source 6)
+
+It covers coordination between military installations and the utilities,
+commercial partners and local governments that supply their infrastructure.
+It contains nothing on cryptography or software and asks nothing of a tool.
+It is the organization's. IPG can at most supply inputs to its planning and
+exercises: `ipg ontology` and `controls.json` describe what IPG depends on,
+and audit logs with checkpoints are evidence for exercises.
 
 ## 4. The MCP server
 
 Agents should reach IPG only through `ipg mcp` (or `ipg mcp-http`), started by
 the host with flags the agent cannot change.
 
+Since IPG 0.5 a session started without `--allow` exposes only the read-only
+operations: discovery, schemas, planning, verification, inspection and
+hashing, whose only effect is reading files the caller names. Every operation
+that writes a file, unlocks or uses a private key, reads a passphrase or PIN,
+loads a key provider or reaches the network is hidden and cannot be called
+until the host names it. `--allow all` restores the earlier behaviour of
+exposing everything; do not use it for untrusted agents. `--require-approval`
+must name only exposed operations, or the server refuses to start.
+
 | Flag | Purpose | Control |
 | --- | --- | --- |
-| `--allow <operations>` | Advertise and accept only the listed operation IDs. | CM.L2-3.4.6, AC.L2-3.1.5 |
+| `--allow <operations>` | Advertise and accept only the listed operation IDs. Without it only read-only operations are exposed; `--allow all` exposes every operation. | CM.L2-3.4.6, AC.L2-3.1.5 |
 | `--require-approval <operations>` | A person approves each listed call, seeing its arguments. List every private-key operation you expose. | AC.L2-3.1.7 |
 | `--key-custody hardware` or `non-exportable` | Refuse software keys. | SC.L2-3.13.10 |
-| `--algorithm-policy fips` | Approved algorithms only. | SC.L2-3.13.11 (approved algorithms, not a validated module) |
+| `--algorithm-policy fips` or `cnsa` | Approved algorithms only; `cnsa` further allows only the category-5 hybrid identity (section 3). | SC.L2-3.13.11 (approved algorithms, not a validated module) |
 | `--root <dir>` | Every tool path must resolve inside `dir`. | AC.L2-3.1.3 |
 | `--secrets-dir <dir>` | PIN and passphrase files live here and nowhere else; tools cannot read it as data. | IA.L2-3.5.10 |
 | `--replay-directory <dir>` | Replayed messages are always refused. | SC.L2-3.13.15 |

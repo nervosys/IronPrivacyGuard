@@ -332,7 +332,10 @@ A FIPS mode would need to:
 
 **CNSA 2.0:** the P-384 + ML-KEM-768 + ML-DSA-65 + AES-256 profile follows its
 direction. CNSA 2.0 specifies ML-KEM-1024 and ML-DSA-87; IPG uses the -768 and
--65 parameter sets.
+-65 parameter sets. (Since this audit, IPG 0.5 adds `ipg-public-mlkem1024-p384-v1`:
+ML-KEM-1024 with P-384 and ML-DSA-87 with ECDSA P-384, whose software secret is
+sealed with PBKDF2 and AES-256-GCM, so the FIPS policy accepts it; see
+[DEPLOYMENT.md](DEPLOYMENT.md#the-exclusive-cnsa-hybrid-profile).)
 
 ## CMMC 2.0 (NIST SP 800-171 r2) mapping
 

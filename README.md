@@ -57,7 +57,10 @@ cargo clippy --locked --all-targets --target-dir target -- -D warnings
 The executable is `target/release/ipg` (`ipg.exe` on Windows). To install the
 current checkout instead, run `cargo install --path . --locked`. IronCrypto
 components are pinned to crates.io release `0.3.2`, and Cargo.lock pins the
-remaining dependency graph for this repository.
+remaining dependency graph for this repository. The unreleased category-5
+identity needs IronCrypto 0.5.0; until that release is published and the pin
+moves, this branch builds only with a local `[patch.crates-io]` (see
+[CHANGELOG.md](CHANGELOG.md)).
 Native IPG identity and envelope cryptography uses IronCrypto. There is no OpenSSL, C
 compilation, TLS library, GPG subprocess, or external cryptographic executable. OS
 entropy and filesystem access use platform APIs through IronCrypto and the Rust
@@ -132,9 +135,14 @@ For a persistent process, use `ipg serve`: one Call per newline, one response pe
 newline, in order. Request IDs are echoed. This is a native NDJSON protocol, not
 MCP or JSON-RPC. See [the protocol](docs/PROTOCOL.md).
 
-For MCP clients, use `ipg mcp`. It exposes all 82 operations as tools named
+For MCP clients, use `ipg mcp`. Its 82 operations are tools named
 `ipg_discover`, `ipg_knowledge`, `ipg_knowledge_search`, `ipg_key_generate`, and so on, with generated schemas.
-The host can restrict tools and pin mandatory policy at startup:
+Without `--allow`, a session exposes only the read-only ones: discovery, schemas,
+planning, verification, inspection and hashing, whose only effect is reading files
+the caller names. Every operation that writes a file, unlocks or uses a private
+key, reads a PIN, loads a key provider or reaches the network must be named with
+`--allow`. `--allow all` exposes the complete registry, as `ipg mcp` did before
+0.5. The host can restrict tools and pin mandatory policy at startup:
 
 ```sh
 ipg mcp --allow discover,schema,ontology,knowledge,knowledge.search,request.validate,plan,encrypt,sign,verify --trust-store trust-active.json --expected-store-digest <active-digest>
@@ -246,12 +254,17 @@ ipg key public --key alice.ipg-secret.json --output alice.public.json --passphra
 ipg inspect --input alice.public.json
 ```
 
-Without `--identity`, key generation uses `ipg-public-v1` (X25519 and Ed25519),
-which has no post-quantum component. For post-quantum protection, add
-`--identity ipg-public-hybrid-v1`. The identity
-combines ML-KEM-768 with X25519 for encryption and ML-DSA-65 with Ed25519 for
-composite signatures and certificates, so each stays secure if either component is
-broken. Every other command is unchanged.
+Without `--identity`, key generation uses the post-quantum hybrid
+`ipg-public-hybrid-v1`. It combines ML-KEM-768 with X25519 for encryption and
+ML-DSA-65 with Ed25519 for composite signatures and certificates, so each stays
+secure if either component is broken. For the highest level, add `--identity
+ipg-public-mlkem1024-p384-v1`: MLKEM1024-P384 key establishment with HKDF-SHA-384
+and AES-256-GCM, and ECDSA P-384 with ML-DSA-87 signatures, both of which must
+verify. Under `--algorithm-policy fips` or `cnsa` (or `IPG_ALGORITHM_POLICY`) that
+identity is the default. Before 0.5 the default was `ipg-public-v1` (X25519 and
+Ed25519, no post-quantum component); it remains available with `--identity
+ipg-public-v1`, and identities created earlier keep working unchanged. See
+[the migration note](CHANGELOG.md). Every other command is unchanged.
 
 The generation response includes the public fingerprint. Distribute the public
 file freely, and establish its fingerprint through a trusted channel. Inspection

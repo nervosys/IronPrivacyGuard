@@ -1,5 +1,58 @@
 # Changelog
 
+## Unreleased
+
+Breaking changes are marked. They respond to the NSA's Cybersecurity Advisory
+PP-26-4956 and CISA's alert of 2026-11-30; see
+[the deployment guide](docs/DEPLOYMENT.md#post-quantum-migration).
+
+- **Breaking: new identities default to post-quantum.** `key.generate` without
+  `identity` now makes `ipg-public-hybrid-v1` (ML-KEM-768 with X25519,
+  Ed25519 with ML-DSA-65), and under `--algorithm-policy fips` or `cnsa` it
+  makes `ipg-public-mlkem1024-p384-v1`. It used to make `ipg-public-v1`.
+  **Migration:** nothing to do for existing identities. Every
+  `ipg-public-v1` secret, public key, envelope, signature, certificate and
+  trust snapshot made before keeps decrypting and verifying, and
+  `--identity ipg-public-v1` still makes a classical identity for a recipient
+  that needs one. A script that relied on the old default, for example by
+  expecting a 64-character fingerprint, must name `--identity ipg-public-v1`.
+  To move a correspondent to post-quantum protection, generate a hybrid
+  identity, pin and distribute its fingerprint, rotate to it with `key.rotate`
+  (which links the two identities), and retire the old one once its envelopes
+  and backups no longer need it; envelopes already sent keep their original
+  protection.
+- New identity `ipg-public-mlkem1024-p384-v1`, the category-5 hybrid: IronCrypto's
+  MLKEM1024-P384 KEM, HKDF-SHA-384 over its shared secret and AES-256-GCM
+  (envelope suite `mlkem1024-p384-hkdf-sha384-aes256gcm`), and an ECDSA P-384
+  and an ML-DSA-87 signature over the same message, both required
+  (`ecdsa-p384-mldsa87`). Its software secret `ipg-secret-mlkem1024-p384-v1` is
+  sealed with PBKDF2-HMAC-SHA-512 (600,000 iterations) and AES-256-GCM, so the
+  FIPS policy accepts it. It is the profile's two-signature form until
+  IronCrypto ships the MLDSA87-ECDSA-P384 composite signature. The KEM's
+  combiner is SHA3-256, which CSA Table I lists only for internal hardware;
+  IronCrypto has no SHA-384-based combiner for it yet.
+- New `--algorithm-policy cnsa` (and `IPG_ALGORITHM_POLICY=cnsa`): an exclusive
+  profile that permits only `ipg-public-mlkem1024-p384-v1` identities and
+  refuses everything with no post-quantum part or outside the profile: other
+  identity suites, MLS, OpenPGP, Shamir backups, hardware and KMS identities
+  (P-384 key establishment only) and TPM attestation. It implies `fips`.
+- **Breaking: `ipg mcp` is least-privilege by default.** Without `--allow`, a
+  session exposes only operations whose sole effect is reading named files:
+  discovery, schemas, planning, verification, inspection and hashing. Anything
+  that writes a file, unlocks a private key, reads a PIN, loads a key provider
+  or reaches the network must be named. `--allow all` restores the former
+  behaviour. `--require-approval` naming an operation the session does not
+  expose is now a startup error.
+- Requires IronCrypto 0.5.0, which adds the MLKEM1024-P384 KEM
+  (`ic_hpke::mlkem1024_p384`); the existing code needed no change for 0.5.0's
+  interface. **Not yet buildable from the committed manifest:** `Cargo.toml`
+  still pins `=0.3.2`, which lacks that KEM, and moves to `=0.5.0` when 0.5.0
+  is published. Until then build with a local `[patch.crates-io]` pointing at
+  an IronCrypto 0.5.0 checkout. IronPKI, IronKeys and IronSocketLayer must move to 0.5.0 before
+  the pin does: otherwise the optional backends link a second IronCrypto
+  (0.3.2), whose self-test error state IPG's does not reach
+  (`tests/error_state.rs` fails with `attestation`).
+
 ## 0.4.1 — 2026-10-25
 
 - Moved to IronCrypto 0.3.2, IronPKI 0.4.1, `ironkeys-tpm2` and

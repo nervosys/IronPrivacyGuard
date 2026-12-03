@@ -141,7 +141,10 @@ directories and does not defend against hostile same-account filesystem changes.
 
 ## MCP host controls
 
-`ipg mcp` exposes the operation registry unless the host supplies `--allow`.
+Without `--allow`, `ipg mcp` exposes only read-only operations, whose only
+effect is reading files the caller names; anything that writes, unlocks or uses
+a private key, reads a PIN, loads a provider or reaches the network must be
+named by the host, and `--allow all` exposes the whole registry.
 Disabled tools cannot be called by name. A host-pinned trust policy is validated at
 startup, injected into encrypt/sign/verify, and reloaded and verified by those
 operations. Tool arguments cannot override the host's selected path or digest.
@@ -164,8 +167,10 @@ no-clobber recovery rules.
 
 ## Research results and expert assessments
 
-The government advisories of 2026-11-30 and 2026-12-02 are in
-[the deployment guide](docs/DEPLOYMENT.md#post-quantum-migration). This section is
+The government advisories of 2026-11-30 and 2026-12-02, and the six actions of
+NSA's Cybersecurity Advisory PP-26-4956, are mapped in
+[the deployment guide](docs/DEPLOYMENT.md#government-advisories-and-research-2026-11-30-to-2026-12-02),
+which separates what IPG does from what the operator must do. This section is
 separate from them.
 
 **Lattice cryptanalysis, November 2026.** Anthropic's paper "Galactic
@@ -188,11 +193,25 @@ recommends continuing the transition, the highest security level each
 application can support and agile designs, and encourages hybrids that
 combine schemes based on different mathematical foundations. Neither source
 shows an attack that reaches any parameter set in use. IPG's key exchange is
-post-quantum only in `ipg-public-hybrid-v1` identities, which combine
-ML-KEM-768 with X25519 through HKDF-SHA-256, a hybrid of different
-mathematical foundations at category 3 rather than the highest level; the
-default `ipg-public-v1` and the P-384 identities use classical key agreement
-alone.
+post-quantum in two identities, both hybrids of different mathematical
+foundations: `ipg-public-hybrid-v1`, the default since IPG 0.5 (ML-KEM-768 with
+X25519, category 3), and `ipg-public-mlkem1024-p384-v1` (IronCrypto's
+MLKEM1024-P384, category 5, with ECDSA P-384 and ML-DSA-87 signatures), the
+highest level IPG offers. `ipg-public-v1`, the default before 0.5, and the P-384
+identities use classical key agreement alone.
+
+The same formalization holds three further papers:
+*Approximate search SVP reduces to SIS and SIVP and, quantumly, to LWE and
+GapSVP* (`lattices/papers/02-search-svp-to-sis-and-lwe.pdf`), *A converse of
+the dual attack, and a quantum equivalence of SIVP and LWE at small noise
+rates* (`lattices/papers/03-converse-of-the-dual-attack.pdf`) and *Public-key
+encryption from GapSVP within Õ(n), classically: an adaptive reduction to
+decision LWE in dimension kn with exponential modulus*
+(`lattices/papers/04-pke-from-gapsvp-classical.pdf`), at the same pinned
+commit. The repository's README says: "The results are asymptotic, and the
+algorithms are not practical for the parameter sets of ML-KEM and ML-DSA."
+The full list of sources, with issuers, dates and URLs, is in
+[the deployment guide](docs/DEPLOYMENT.md#government-advisories-and-research-2026-11-30-to-2026-12-02).
 
 ## Reporting
 

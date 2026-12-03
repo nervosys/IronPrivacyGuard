@@ -82,7 +82,7 @@
       "framework": "cmmc",
       "id": "CM.L2-3.4.6",
       "title": "Employ the principle of least functionality",
-      "bearing": "IPG's MCP server exposes only allowlisted tools, and KMS, PKCS#11 and TPM support are compiled in only when their features are selected.",
+      "bearing": "IPG's MCP server exposes only read-only tools unless the host allowlists more, and KMS, PKCS#11 and TPM support are compiled in only when their features are selected.",
       "compliance": {
         "state": "met",
         "evidence": ["docs/MCP.md", "docs/DEPENDENCIES.md", "tests/mcp.rs"]

@@ -98,8 +98,17 @@ Calls before completed initialization fail with `-32002`.
 
 ## Host controls
 
-Without `--allow`, all operations are exposed. With it, only the listed IPG
-operation IDs are advertised and accepted. The list is fixed for the session;
+Without `--allow`, only the read-only operations are exposed: those whose only
+declared effect is reading files the caller names (discovery, schemas, ontology,
+planning, request validation, verification, inspection, hashing and trust-store
+queries). Operations that create, replace or append files, read a passphrase or
+PIN, load a key provider or reach the network are hidden and cannot be called by
+name. `mcp::read_only_operations()` gives the list; it is derived from each
+operation's declared effects, so a new writing operation is never exposed by
+default. `--allow all` exposes the complete registry, as `ipg mcp` did before
+IPG 0.5. With a list, only the listed IPG
+operation IDs are advertised and accepted. `--require-approval` may name only
+exposed operations; otherwise the server refuses to start. The list is fixed for the session;
 tool arguments cannot expand it. `plan` describes nested requests but never
 executes them, even if the nested operation is excluded by the allowlist.
 
@@ -143,7 +152,7 @@ private-key lifecycle operations. See [SECURITY.md](../SECURITY.md).
 ### Algorithm policy
 
 `--algorithm-policy fips` allows only FIPS-approved algorithms for the session
-(`any`, the default, allows all). Calls are then refused with `policy_mismatch`
+(`any`, the default, allows all; `cnsa` is described below). Calls are then refused with `policy_mismatch`
 when they would use:
 
 - software keys or passphrase-sealed files that use Argon2id and
@@ -161,9 +170,19 @@ an assessor must accept that construction.
 
 What remains is P-384 identities (`ipg-public-p384-v1` and the composite
 `ipg-public-p384-mldsa65-v1`) with ECDH/ECDSA P-384, AES-256-GCM, SHA-384,
-ML-KEM-768 and ML-DSA-65, plus hashing and the other approved digests. Pair it
+ML-KEM-768 and ML-DSA-65; the category-5 hybrid `ipg-public-mlkem1024-p384-v1`
+(MLKEM1024-P384, HKDF-SHA-384, AES-256-GCM, ECDSA P-384 and ML-DSA-87, with a
+PBKDF2-HMAC-SHA-512 and AES-256-GCM sealed software secret), which `key.generate`
+makes by default under this policy; plus hashing and the other approved digests. Pair it
 with `--key-custody hardware` or `non-exportable` so private keys stay in
 PKCS#11, TPM or KMS modules. The direct CLI honors `IPG_ALGORITHM_POLICY=fips`.
+
+`--algorithm-policy cnsa` implies `fips` and is exclusive: only
+`ipg-public-mlkem1024-p384-v1` identities may be generated, used or verified, and
+MLS, OpenPGP, Shamir backups, PKCS#11, TPM and KMS identities and TPM attestation
+are refused. See [the deployment guide](DEPLOYMENT.md#the-exclusive-cnsa-hybrid-profile)
+for its algorithms and its two known gaps. The direct CLI honors
+`IPG_ALGORITHM_POLICY=cnsa`.
 
 This restricts algorithms; it does not make IPG a validated module. IronCrypto
 is not CMVP-validated, so FIPS 140-3 still requires validated hardware or KMS
