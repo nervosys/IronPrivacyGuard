@@ -244,7 +244,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -3492,6 +3492,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -6627,7 +6632,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -9875,6 +9880,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -13018,7 +13028,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -16266,6 +16276,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -19405,7 +19420,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -22653,6 +22668,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -25798,7 +25818,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -29046,6 +29066,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -32195,7 +32220,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -35443,6 +35468,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -38620,7 +38650,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -41868,6 +41898,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -45024,7 +45059,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -48272,6 +48307,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -51443,7 +51483,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -54691,6 +54731,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -57860,7 +57905,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -61108,6 +61153,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -64249,7 +64299,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -67497,6 +67547,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -70668,7 +70723,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -73916,6 +73971,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -77087,7 +77147,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -80335,6 +80395,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -83498,7 +83563,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -86746,6 +86811,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -89881,7 +89951,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -93129,6 +93199,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -96264,7 +96339,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -99512,6 +99587,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -102647,7 +102727,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -105895,6 +105975,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -109030,7 +109115,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -112278,6 +112363,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -115419,7 +115509,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -118668,6 +118758,11 @@
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
                 "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
+                "type": "string"
               }
             ]
           },
@@ -118738,7 +118833,7 @@
                 "type": "null"
               }
             ],
-            "description": "Identity suite; omitted means ipg-public-v1."
+            "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
           },
           "output": {
             "type": "string"
@@ -121823,7 +121918,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -125071,6 +125166,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -128223,7 +128323,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -131471,6 +131571,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -134641,7 +134746,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -137889,6 +137994,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -141053,7 +141163,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -144301,6 +144411,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -147468,7 +147583,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -150716,6 +150831,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -153872,7 +153992,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -157120,6 +157240,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -160371,7 +160496,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -163619,6 +163744,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -166835,7 +166965,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -170083,6 +170213,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -173303,7 +173438,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -176551,6 +176686,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -179756,7 +179896,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -183004,6 +183144,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -186160,7 +186305,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -189408,6 +189553,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -192574,7 +192724,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -195822,6 +195972,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -199003,7 +199158,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -202251,6 +202406,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -205443,7 +205603,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -208691,6 +208851,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -211869,7 +212034,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -215117,6 +215282,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -218271,7 +218441,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -221519,6 +221689,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -224706,7 +224881,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -227954,6 +228129,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -231114,7 +231294,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -234362,6 +234542,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -237518,7 +237703,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -240766,6 +240951,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -243911,7 +244101,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -247159,6 +247349,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -250326,7 +250521,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -253574,6 +253769,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -256733,7 +256933,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -259981,6 +260181,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -263132,7 +263337,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -266380,6 +266585,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -269569,7 +269779,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -272817,6 +273027,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -275998,7 +276213,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -279246,6 +279461,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -282387,7 +282607,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -285635,6 +285855,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -288782,7 +289007,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -292030,6 +292255,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -295177,7 +295407,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -298425,6 +298655,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -301580,7 +301815,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -304828,6 +305063,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -307994,7 +308234,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -311242,6 +311482,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -314428,7 +314673,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -317676,6 +317921,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -320867,7 +321117,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -324115,6 +324365,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -327260,7 +327515,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -330508,6 +330763,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -333673,7 +333933,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -336921,6 +337181,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -340102,7 +340367,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -343350,6 +343615,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -346554,7 +346824,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -349802,6 +350072,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -352999,7 +353274,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -356247,6 +356522,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -359388,7 +359668,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -362636,6 +362916,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -365777,7 +366062,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -369025,6 +369310,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -372160,7 +372450,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -375408,6 +375698,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -378568,7 +378863,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -381816,6 +382111,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -384989,7 +385289,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -388237,6 +388537,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -391420,7 +391725,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -394668,6 +394973,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -397803,7 +398113,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -401051,6 +401361,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -404197,7 +404512,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -407445,6 +407760,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -410592,7 +410912,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -413840,6 +414160,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -417007,7 +417332,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -420255,6 +420580,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -423420,7 +423750,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -426668,6 +426998,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -429849,7 +430184,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -433097,6 +433432,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -436253,7 +436593,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -439501,6 +439841,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -442652,7 +442997,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -445900,6 +446245,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -449075,7 +449425,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -452323,6 +452673,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -455473,7 +455828,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -458721,6 +459076,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -461892,7 +462252,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -465140,6 +465500,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -468301,7 +468666,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -471549,6 +471914,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -474716,7 +475086,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -477964,6 +478334,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -481110,7 +481485,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -484358,6 +484733,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -487524,7 +487904,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -490772,6 +491152,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -493914,7 +494299,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -497162,6 +497547,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -500316,7 +500706,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -503564,6 +503954,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -506718,7 +507113,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -509966,6 +510361,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -513119,7 +513519,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -516367,6 +516767,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]
@@ -519529,7 +519934,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Identity suite; omitted means ipg-public-v1."
+                    "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
                   },
                   "operation": {
                     "const": "key.generate",
@@ -522777,6 +523182,11 @@
               {
                 "const": "ipg-public-hybrid-v1",
                 "description": "ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.",
+                "type": "string"
+              },
+              {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "description": "Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,\nwith ECDSA P-384 and ML-DSA-87 signatures, both required.",
                 "type": "string"
               }
             ]

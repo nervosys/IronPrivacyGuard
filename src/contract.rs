@@ -46,7 +46,11 @@ pub fn kms_key_arn(_: &mut SchemaGenerator) -> Schema {
     json_schema!({"type":"string", "maxLength":160,
         "pattern":"^arn:(aws|aws-us-gov|aws-cn|aws-iso|aws-iso-b):kms:[a-z0-9-]{1,32}:[0-9]{12}:key/[A-Za-z0-9-]{1,64}$", "not":{"pattern":"[^A-Za-z0-9:/-]"}})
 }
-fixed!(kdf, "argon2id-m65536-t3-p4");
+/// Software secret KDFs: Argon2id for the Curve25519 and hybrid formats, PBKDF2
+/// for `ipg-secret-mlkem1024-p384-v1` (checked per format at runtime).
+pub fn kdf(_: &mut SchemaGenerator) -> Schema {
+    json_schema!({"type":"string", "enum":["argon2id-m65536-t3-p4", crate::crypto::APPROVED_SECRET_KDF]})
+}
 /// MLS sealed files: Argon2id by default, PBKDF2 under the FIPS policy.
 pub fn mls_kdf(_: &mut SchemaGenerator) -> Schema {
     json_schema!({"type":"string", "enum":["argon2id-m65536-t3-p4", "pbkdf2-hmac-sha2-512-i600000"]})
@@ -105,9 +109,10 @@ pub fn openpgp_secret_hex(_: &mut SchemaGenerator) -> Schema {
 fixed!(scope, "entire-identity");
 
 use crate::crypto::{
-    COMPOSITE, ECDSA_P384, ED25519, HYBRID_KEY_FORMAT, HYBRID_SECRET_FORMAT, HYBRID_SUITE,
-    KEY_FORMAT, P384_KEY_FORMAT, P384_MLDSA, P384_MLDSA_KEY_FORMAT, P384_SUITE, SECRET_FORMAT,
-    SUITE,
+    APPROVED_SECRET_KDF, COMPOSITE, ECDSA_P384, ED25519, HYBRID_KEY_FORMAT, HYBRID_SECRET_FORMAT,
+    HYBRID_SUITE, KEY_FORMAT, MLKEM1024_P384_KEY_FORMAT, MLKEM1024_P384_SECRET_FORMAT,
+    MLKEM1024_P384_SUITE, P384_KEY_FORMAT, P384_MLDSA, P384_MLDSA_KEY_FORMAT, P384_MLDSA87,
+    P384_SUITE, SECRET_FORMAT, SUITE,
 };
 const CURVE25519_KEY: &str = "^[0-9a-f]{64}$";
 const P384_KEY: &str = "^04[0-9a-f]{192}$";
@@ -123,6 +128,14 @@ const P384_MLDSA_SIGNING_KEY: &str = "^04[0-9a-f]{4096}$";
 const P384_MLDSA_SIGNATURE: &str = "^[0-9a-f]{6810}$";
 /// ML-KEM-768 ciphertext (1088 bytes) followed by an X25519 ephemeral key.
 const HYBRID_EPHEMERAL: &str = "^[0-9a-f]{2240}$";
+/// MLKEM1024-P384 encapsulation key: ML-KEM-1024 (1568 bytes), then a P-384 point.
+const CNSA_KEY: &str = "^[0-9a-f]{3330}$";
+/// Uncompressed P-384 point followed by an ML-DSA-87 key (2592 bytes).
+const CNSA_SIGNING_KEY: &str = "^04[0-9a-f]{5376}$";
+/// Fixed-width low-s ECDSA P-384 r||s followed by an ML-DSA-87 signature (4627 bytes).
+const CNSA_SIGNATURE: &str = "^[0-9a-f]{9446}$";
+/// MLKEM1024-P384 ciphertext: ML-KEM-1024 (1568 bytes), then a P-384 point.
+const CNSA_EPHEMERAL: &str = "^[0-9a-f]{3330}$";
 
 /// SHA-256 (ipg-public-v1) or SHA-384 (P-384 and hybrid) identity fingerprint.
 pub fn fingerprint(_: &mut SchemaGenerator) -> Schema {
@@ -134,29 +147,31 @@ const FINGERPRINT_256: &str = "^[0-9a-f]{64}$";
 const FINGERPRINT_384: &str = "^[0-9a-f]{96}$";
 
 pub fn public_format(_: &mut SchemaGenerator) -> Schema {
-    json_schema!({"type":"string", "enum":[KEY_FORMAT, P384_KEY_FORMAT, HYBRID_KEY_FORMAT, P384_MLDSA_KEY_FORMAT]})
+    json_schema!({"type":"string", "enum":[KEY_FORMAT, P384_KEY_FORMAT, HYBRID_KEY_FORMAT, P384_MLDSA_KEY_FORMAT, MLKEM1024_P384_KEY_FORMAT]})
 }
 pub fn secret_format(_: &mut SchemaGenerator) -> Schema {
-    json_schema!({"type":"string", "enum":[SECRET_FORMAT, HYBRID_SECRET_FORMAT]})
+    json_schema!({"type":"string", "enum":[SECRET_FORMAT, HYBRID_SECRET_FORMAT, MLKEM1024_P384_SECRET_FORMAT]})
 }
-/// 32-byte Curve25519 keys, 97-byte uncompressed SEC1 P-384 points, or hybrid
-/// ML-KEM-768 plus X25519 encryption and Ed25519 plus ML-DSA-65 signing keys.
+/// 32-byte Curve25519 keys, 97-byte uncompressed SEC1 P-384 points, hybrid
+/// ML-KEM-768 plus X25519 encryption and Ed25519 plus ML-DSA-65 signing keys, or
+/// MLKEM1024-P384 encryption and P-384 plus ML-DSA-87 signing keys.
 pub fn public_key_bytes(_: &mut SchemaGenerator) -> Schema {
-    json_schema!({"type":"string", "minLength":64, "maxLength":4098,
-        "pattern":"^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096})$", "not":{"pattern":"[^0-9a-f]"},
+    json_schema!({"type":"string", "minLength":64, "maxLength":5378,
+        "pattern":"^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096}|[0-9a-f]{3330}|04[0-9a-f]{5376})$", "not":{"pattern":"[^0-9a-f]"},
         "description":"Length and encoding follow the artifact suite; P-384 points must lie on the curve and ML-KEM keys must be canonical (checked at runtime)."})
 }
 pub fn ephemeral_bytes(_: &mut SchemaGenerator) -> Schema {
-    json_schema!({"type":"string", "minLength":64, "maxLength":2240,
-        "pattern":"^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2240})$", "not":{"pattern":"[^0-9a-f]"},
-        "description":"Sender ephemeral public key in the envelope suite; hybrid envelopes prefix the ML-KEM-768 ciphertext."})
+    json_schema!({"type":"string", "minLength":64, "maxLength":3330,
+        "pattern":"^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2240}|[0-9a-f]{3330})$", "not":{"pattern":"[^0-9a-f]"},
+        "description":"Sender ephemeral public key in the envelope suite; hybrid envelopes prefix the ML-KEM-768 ciphertext, and MLKEM1024-P384 envelopes carry that KEM's ciphertext."})
 }
-/// Protected seeds: 64 bytes for ipg-secret-v1, 160 for ipg-secret-hybrid-v1.
+/// Protected seeds: 64 bytes for ipg-secret-v1, 160 for ipg-secret-hybrid-v1,
+/// 112 for ipg-secret-mlkem1024-p384-v1.
 pub fn seed_ciphertext(_: &mut SchemaGenerator) -> Schema {
     json_schema!({"type":"string", "minLength":128, "maxLength":320,
-        "pattern":"^([0-9a-f]{128}|[0-9a-f]{320})$", "not":{"pattern":"[^0-9a-f]"}})
+        "pattern":"^([0-9a-f]{128}|[0-9a-f]{320}|[0-9a-f]{224})$", "not":{"pattern":"[^0-9a-f]"}})
 }
-/// Software secret keys bind the Curve25519 or hybrid identity suites.
+/// Software secret keys bind the Curve25519, hybrid or MLKEM1024-P384 identity suites.
 pub fn software_public_key(_: &mut SchemaGenerator) -> Schema {
     let identity = |format: &str, encryption: &str, signing: &str, fingerprint: &str| {
         ipg_json::json!({"type":"object", "additionalProperties":false,
@@ -167,7 +182,8 @@ pub fn software_public_key(_: &mut SchemaGenerator) -> Schema {
                 "fingerprint":{"type":"string","pattern":fingerprint,"not":{"pattern":"[^0-9a-f]"}}}})
     };
     json_schema!({"oneOf":[identity(KEY_FORMAT, CURVE25519_KEY, CURVE25519_KEY, FINGERPRINT_256),
-        identity(HYBRID_KEY_FORMAT, HYBRID_KEY, HYBRID_SIGNING_KEY, FINGERPRINT_384)]})
+        identity(HYBRID_KEY_FORMAT, HYBRID_KEY, HYBRID_SIGNING_KEY, FINGERPRINT_384),
+        identity(MLKEM1024_P384_KEY_FORMAT, CNSA_KEY, CNSA_SIGNING_KEY, FINGERPRINT_384)]})
 }
 fn pattern(value: &str) -> ipg_json::Value {
     ipg_json::json!({"pattern":value})
@@ -183,6 +199,7 @@ pub fn public_suite(schema: &mut Schema) {
             when("format", P384_KEY_FORMAT, ipg_json::json!({"encryption_key":pattern(P384_KEY),"signing_key":pattern(P384_KEY),"fingerprint":pattern(FINGERPRINT_384)})),
             when("format", HYBRID_KEY_FORMAT, ipg_json::json!({"encryption_key":pattern(HYBRID_KEY),"signing_key":pattern(HYBRID_SIGNING_KEY),"fingerprint":pattern(FINGERPRINT_384)})),
             when("format", P384_MLDSA_KEY_FORMAT, ipg_json::json!({"encryption_key":pattern(P384_KEY),"signing_key":pattern(P384_MLDSA_SIGNING_KEY),"fingerprint":pattern(FINGERPRINT_384)})),
+            when("format", MLKEM1024_P384_KEY_FORMAT, ipg_json::json!({"encryption_key":pattern(CNSA_KEY),"signing_key":pattern(CNSA_SIGNING_KEY),"fingerprint":pattern(FINGERPRINT_384)})),
         ]),
     );
 }
@@ -191,13 +208,14 @@ pub fn secret_suite(schema: &mut Schema) {
     schema.insert(
         "allOf".into(),
         ipg_json::json!([
-            when("format", SECRET_FORMAT, ipg_json::json!({"public":{"properties":{"format":{"const":KEY_FORMAT}}},"ciphertext":pattern("^[0-9a-f]{128}$")})),
-            when("format", HYBRID_SECRET_FORMAT, ipg_json::json!({"public":{"properties":{"format":{"const":HYBRID_KEY_FORMAT}}},"ciphertext":pattern("^[0-9a-f]{320}$")})),
+            when("format", SECRET_FORMAT, ipg_json::json!({"public":{"properties":{"format":{"const":KEY_FORMAT}}},"kdf":{"const":"argon2id-m65536-t3-p4"},"ciphertext":pattern("^[0-9a-f]{128}$")})),
+            when("format", HYBRID_SECRET_FORMAT, ipg_json::json!({"public":{"properties":{"format":{"const":HYBRID_KEY_FORMAT}}},"kdf":{"const":"argon2id-m65536-t3-p4"},"ciphertext":pattern("^[0-9a-f]{320}$")})),
+            when("format", MLKEM1024_P384_SECRET_FORMAT, ipg_json::json!({"public":{"properties":{"format":{"const":MLKEM1024_P384_KEY_FORMAT}}},"kdf":{"const":APPROVED_SECRET_KDF},"ciphertext":pattern("^[0-9a-f]{224}$")})),
         ]),
     );
 }
 pub fn suite(_: &mut SchemaGenerator) -> Schema {
-    json_schema!({"type":"string", "enum":[SUITE, P384_SUITE, HYBRID_SUITE]})
+    json_schema!({"type":"string", "enum":[SUITE, P384_SUITE, HYBRID_SUITE, MLKEM1024_P384_SUITE]})
 }
 pub fn envelope_suite(schema: &mut Schema) {
     schema.insert(
@@ -218,18 +236,24 @@ pub fn envelope_suite(schema: &mut Schema) {
                 HYBRID_SUITE,
                 ipg_json::json!({"ephemeral_key":pattern(HYBRID_EPHEMERAL)})
             ),
+            when(
+                "suite",
+                MLKEM1024_P384_SUITE,
+                ipg_json::json!({"ephemeral_key":pattern(CNSA_EPHEMERAL)})
+            ),
         ]),
     );
 }
 pub fn signature_algorithm(_: &mut SchemaGenerator) -> Schema {
-    json_schema!({"type":"string", "enum":[ED25519, ECDSA_P384, COMPOSITE, P384_MLDSA],
+    json_schema!({"type":"string", "enum":[ED25519, ECDSA_P384, COMPOSITE, P384_MLDSA, P384_MLDSA87],
         "description":"Must be the signer identity suite's algorithm (checked at runtime)."})
 }
 /// 64-byte Ed25519, 96-byte fixed-width low-s ECDSA P-384 r||s, 3373-byte composite
-/// Ed25519 plus ML-DSA-65, or 3405-byte composite ECDSA P-384 plus ML-DSA-65 signatures.
+/// Ed25519 plus ML-DSA-65, 3405-byte composite ECDSA P-384 plus ML-DSA-65, or
+/// 4723-byte ECDSA P-384 plus ML-DSA-87 signatures.
 pub fn signature_bytes(_: &mut SchemaGenerator) -> Schema {
-    json_schema!({"type":"string", "minLength":128, "maxLength":6810,
-        "pattern":"^([0-9a-f]{128}|[0-9a-f]{192}|[0-9a-f]{6746}|[0-9a-f]{6810})$", "not":{"pattern":"[^0-9a-f]"}})
+    json_schema!({"type":"string", "minLength":128, "maxLength":9446,
+        "pattern":"^([0-9a-f]{128}|[0-9a-f]{192}|[0-9a-f]{6746}|[0-9a-f]{6810}|[0-9a-f]{9446})$", "not":{"pattern":"[^0-9a-f]"}})
 }
 pub fn signature_suite(schema: &mut Schema) {
     schema.insert(
@@ -254,6 +278,11 @@ pub fn signature_suite(schema: &mut Schema) {
                 "algorithm",
                 P384_MLDSA,
                 ipg_json::json!({"signature":pattern(P384_MLDSA_SIGNATURE)})
+            ),
+            when(
+                "algorithm",
+                P384_MLDSA87,
+                ipg_json::json!({"signature":pattern(CNSA_SIGNATURE)})
             ),
         ]),
     );

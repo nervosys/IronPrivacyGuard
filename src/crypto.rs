@@ -10,19 +10,28 @@
 //! `ipg-public-p384-mldsa65-v1` adds an ML-DSA-65 key to the P-384 signing key for
 //! composite post-quantum signatures, for providers such as AWS KMS that hold
 //! ML-DSA but not ML-KEM keys; its encryption is P-384 only.
+//! `ipg-public-mlkem1024-p384-v1` is the category-5 hybrid built only from the
+//! algorithms of CNSA 2.0 (CSA PP-26-4956 Table I) and P-384 from CNSA 1.0
+//! (Table II): IronCrypto's MLKEM1024-P384 KEM, HKDF-SHA-384 and AES-256-GCM for
+//! envelopes, and ECDSA P-384 with ML-DSA-87 for signatures, both of which must
+//! verify. Its software secret is sealed with PBKDF2-HMAC-SHA-512 and AES-256-GCM.
+//! The KEM's own combiner is SHA3-256 (see [`MLKEM1024_P384_COMBINER`]).
 use crate::error::{Error, Result};
 use crate::secrets::Zeroizing;
 use ic_cipher::{Aes256Gcm, ChaCha20Poly1305};
 use ic_core::traits::{Aead, Digest, Kdf, KeyAgreement, SignatureScheme};
 use ic_ec::{EcdhP384, EcdsaP384Sha384, Ed25519, X25519, p384::AffinePoint};
 use ic_hash::{Sha256, Sha384, Shake256};
+use ic_hpke::mlkem1024_p384 as hybrid_kem;
 use ic_kdf::{Argon2Params, Hkdf, Variant, argon2};
-use ic_mac::HmacSha256;
+use ic_mac::{HmacSha256, HmacSha384};
 use ic_mldsa::sign as mldsa;
+use ic_mldsa::sign87 as mldsa87;
 use ic_mlkem::{
     MlKem768,
     kem::{CIPHERTEXT_LEN, DECAPS_KEY_LEN, ENCAPS_KEY_LEN, SHARED_SECRET_LEN},
 };
+use ic_mlkem::{MlKem1024, kem1024};
 use ipg_json::JsonSchema;
 use ipg_json::{Deserialize, Serialize};
 
@@ -33,6 +42,23 @@ pub const KEY_FORMAT: &str = "ipg-public-v1";
 pub const P384_KEY_FORMAT: &str = "ipg-public-p384-v1";
 pub const HYBRID_KEY_FORMAT: &str = "ipg-public-hybrid-v1";
 pub const P384_MLDSA_KEY_FORMAT: &str = "ipg-public-p384-mldsa65-v1";
+/// Category-5 hybrid identity: MLKEM1024-P384 encryption, ECDSA P-384 plus
+/// ML-DSA-87 signatures.
+pub const MLKEM1024_P384_KEY_FORMAT: &str = "ipg-public-mlkem1024-p384-v1";
+/// Envelope suite of `ipg-public-mlkem1024-p384-v1` identities.
+pub const MLKEM1024_P384_SUITE: &str = "mlkem1024-p384-hkdf-sha384-aes256gcm";
+/// Software secret format of `ipg-public-mlkem1024-p384-v1` identities.
+pub const MLKEM1024_P384_SECRET_FORMAT: &str = "ipg-secret-mlkem1024-p384-v1";
+/// Passphrase KDF of `ipg-secret-mlkem1024-p384-v1`: SP 800-132 PBKDF2 with
+/// HMAC-SHA-512, a 16-byte salt and 600,000 iterations.
+pub const APPROVED_SECRET_KDF: &str = "pbkdf2-hmac-sha2-512-i600000";
+/// The combiner inside IronCrypto's MLKEM1024-P384 KEM
+/// (draft-irtf-cfrg-concrete-hybrid-kems). CSA PP-26-4956 Table I allows SHA-3
+/// only "for internal hardware functionality", so this one component is outside
+/// the CNSA 2.0 and CNSA 1.0 lists. IronCrypto has no SHA-384-based combiner for
+/// ML-KEM-1024 with P-384; when it ships one, a successor format adopts it.
+/// IPG does not combine KEM secrets itself.
+pub const MLKEM1024_P384_COMBINER: &str = "sha3-256";
 pub const SECRET_FORMAT: &str = "ipg-secret-v1";
 pub const HYBRID_SECRET_FORMAT: &str = "ipg-secret-hybrid-v1";
 pub const ED25519: &str = "ed25519";
@@ -48,6 +74,19 @@ pub const P384_MLDSA_CONTEXT: &[u8] = b"IPG ecdsa-p384-mldsa65 v1";
 /// Length of the P-384 part of `ecdsa-p384-mldsa65` keys and signatures.
 const P384_POINT_LEN: usize = 97;
 const P384_SIGNATURE_LEN: usize = 96;
+/// Two signatures, ECDSA P-384 and ML-DSA-87; both must verify. This is the
+/// fallback the owner's decision D1 prescribes until IronCrypto ships the
+/// draft-ietf-lamps-pq-composite-sigs MLDSA87-ECDSA-P384-SHA512 composite; a
+/// successor identity format will adopt that over the same two key pairs.
+pub const P384_MLDSA87: &str = "ecdsa-p384-mldsa87";
+/// FIPS 204 context string for the ML-DSA-87 half of `ecdsa-p384-mldsa87`.
+pub const P384_MLDSA87_CONTEXT: &[u8] = b"IPG ecdsa-p384-mldsa87 v1";
+/// Seed layout of `ipg-secret-mlkem1024-p384-v1`: the MLKEM1024-P384
+/// decapsulation seed, the ECDSA P-384 scalar, then the ML-DSA-87 seed.
+const CNSA_KEM_SEED: core::ops::Range<usize> = 0..32;
+const CNSA_ECDSA_SCALAR: core::ops::Range<usize> = 32..80;
+const CNSA_MLDSA_SEED: core::ops::Range<usize> = 80..112;
+const CNSA_SEED_LEN: usize = 112;
 
 /// An identity suite. Every artifact names its suite explicitly; nothing is inferred
 /// from key lengths and no suite is ever substituted for another.
@@ -59,14 +98,25 @@ pub enum Suite {
     Hybrid,
     /// P-384 ECDH encryption with composite ECDSA P-384 and ML-DSA-65 signatures.
     P384MlDsa,
+    /// MLKEM1024-P384 encryption with ECDSA P-384 and ML-DSA-87 signatures.
+    MlKem1024P384,
 }
 impl Suite {
+    /// Every identity suite, for exhaustive policy checks.
+    pub const ALL: [Suite; 5] = [
+        Self::Curve25519,
+        Self::P384,
+        Self::Hybrid,
+        Self::P384MlDsa,
+        Self::MlKem1024P384,
+    ];
     pub fn from_key_format(format: &str) -> Result<Self> {
         match format {
             KEY_FORMAT => Ok(Self::Curve25519),
             P384_KEY_FORMAT => Ok(Self::P384),
             HYBRID_KEY_FORMAT => Ok(Self::Hybrid),
             P384_MLDSA_KEY_FORMAT => Ok(Self::P384MlDsa),
+            MLKEM1024_P384_KEY_FORMAT => Ok(Self::MlKem1024P384),
             _ => Err(Error::new(
                 "invalid_format",
                 "Public key fingerprint or format mismatch",
@@ -79,6 +129,7 @@ impl Suite {
             ECDSA_P384 => Ok(Self::P384),
             COMPOSITE => Ok(Self::Hybrid),
             P384_MLDSA => Ok(Self::P384MlDsa),
+            P384_MLDSA87 => Ok(Self::MlKem1024P384),
             _ => Err(Error::new(
                 "invalid_format",
                 "Unsupported signature algorithm",
@@ -90,6 +141,7 @@ impl Suite {
             SUITE => Ok(Self::Curve25519),
             P384_SUITE => Ok(Self::P384),
             HYBRID_SUITE => Ok(Self::Hybrid),
+            MLKEM1024_P384_SUITE => Ok(Self::MlKem1024P384),
             _ => Err(Error::new(
                 "invalid_format",
                 "Unsupported envelope format or suite",
@@ -102,6 +154,7 @@ impl Suite {
             Self::P384 => P384_KEY_FORMAT,
             Self::Hybrid => HYBRID_KEY_FORMAT,
             Self::P384MlDsa => P384_MLDSA_KEY_FORMAT,
+            Self::MlKem1024P384 => MLKEM1024_P384_KEY_FORMAT,
         }
     }
     pub fn envelope_suite(self) -> &'static str {
@@ -112,6 +165,7 @@ impl Suite {
             Self::Curve25519 => SUITE,
             Self::P384 | Self::P384MlDsa => P384_SUITE,
             Self::Hybrid => HYBRID_SUITE,
+            Self::MlKem1024P384 => MLKEM1024_P384_SUITE,
         }
     }
     /// The suite whose envelope construction this identity uses: P-384 for
@@ -128,6 +182,7 @@ impl Suite {
             Self::P384 => ECDSA_P384,
             Self::Hybrid => COMPOSITE,
             Self::P384MlDsa => P384_MLDSA,
+            Self::MlKem1024P384 => P384_MLDSA87,
         }
     }
     /// Encoded encryption key: a raw X25519 key, an uncompressed SEC1 P-384 point,
@@ -137,6 +192,7 @@ impl Suite {
             Self::Curve25519 => 32,
             Self::P384 | Self::P384MlDsa => 97,
             Self::Hybrid => ENCAPS_KEY_LEN + 32,
+            Self::MlKem1024P384 => hybrid_kem::ENCAPS_KEY_LEN,
         }
     }
     /// Ed25519, an uncompressed P-384 point, or Ed25519 followed by ML-DSA-65.
@@ -146,6 +202,7 @@ impl Suite {
             Self::P384 => 97,
             Self::Hybrid => 32 + mldsa::PUBLIC_KEY_LEN,
             Self::P384MlDsa => P384_POINT_LEN + mldsa::PUBLIC_KEY_LEN,
+            Self::MlKem1024P384 => P384_POINT_LEN + mldsa87::PUBLIC_KEY_LEN,
         }
     }
     /// Envelope `ephemeral_key`: the sender's ephemeral public key, preceded by the
@@ -155,6 +212,7 @@ impl Suite {
             Self::Curve25519 => 32,
             Self::P384 | Self::P384MlDsa => 97,
             Self::Hybrid => CIPHERTEXT_LEN + 32,
+            Self::MlKem1024P384 => hybrid_kem::CIPHERTEXT_LEN,
         }
     }
     pub fn signature_len(self) -> usize {
@@ -163,6 +221,7 @@ impl Suite {
             Self::P384 => 96,
             Self::Hybrid => 64 + mldsa::SIGNATURE_LEN,
             Self::P384MlDsa => P384_SIGNATURE_LEN + mldsa::SIGNATURE_LEN,
+            Self::MlKem1024P384 => P384_SIGNATURE_LEN + mldsa87::SIGNATURE_LEN,
         }
     }
     /// Fingerprint length: SHA-256 for the original ipg-public-v1 suite, SHA-384 for
@@ -170,7 +229,7 @@ impl Suite {
     pub fn fingerprint_len(self) -> usize {
         match self {
             Self::Curve25519 => 32,
-            Self::P384 | Self::Hybrid | Self::P384MlDsa => 48,
+            Self::P384 | Self::Hybrid | Self::P384MlDsa | Self::MlKem1024P384 => 48,
         }
     }
     /// Software secret format and protected seed length, if the suite has one.
@@ -178,7 +237,15 @@ impl Suite {
         match self {
             Self::Curve25519 => Some((SECRET_FORMAT, 64)),
             Self::Hybrid => Some((HYBRID_SECRET_FORMAT, 160)),
+            Self::MlKem1024P384 => Some((MLKEM1024_P384_SECRET_FORMAT, CNSA_SEED_LEN)),
             Self::P384 | Self::P384MlDsa => None,
+        }
+    }
+    /// The passphrase KDF a suite's software secret must name.
+    pub fn secret_kdf(self) -> &'static str {
+        match self {
+            Self::MlKem1024P384 => APPROVED_SECRET_KDF,
+            _ => "argon2id-m65536-t3-p4",
         }
     }
     fn identity_domain(self) -> &'static str {
@@ -187,6 +254,7 @@ impl Suite {
             Self::P384 => "IPG identity p384 v1",
             Self::Hybrid => "IPG identity hybrid v1",
             Self::P384MlDsa => "IPG identity p384-mldsa65 v1",
+            Self::MlKem1024P384 => "IPG identity mlkem1024-p384 v1",
         }
     }
 }
@@ -279,14 +347,15 @@ impl SecretKey {
     }
     /// Validate format, KDF and identity binding; return the protected seed length.
     fn seed_len(&self) -> Result<usize> {
-        if self.kdf != "argon2id-m65536-t3-p4" {
+        let suite = self.public.suite()?;
+        if self.kdf != suite.secret_kdf() {
             return Err(Error::new(
                 "invalid_format",
                 "Unsupported secret format or KDF",
             ));
         }
         self.public.validate()?;
-        let (format, seeds) = self.public.suite()?.software_secret().ok_or_else(|| {
+        let (format, seeds) = suite.software_secret().ok_or_else(|| {
             Error::new(
                 "invalid_format",
                 "This identity suite has no software secret-key format",
@@ -316,6 +385,9 @@ impl Envelope {
         let ephemeral = hex_exact(&self.ephemeral_key, suite.ephemeral_len())?;
         if suite == Suite::P384 {
             p384_point(&ephemeral)?;
+        }
+        if suite == Suite::MlKem1024P384 {
+            p384_point(&ephemeral[kem1024::CIPHERTEXT_LEN..])?;
         }
         bytes::<12>(&self.nonce)?;
         bytes::<16>(&self.tag)?;
@@ -349,7 +421,45 @@ impl Signature {
 thread_local! {
     /// Whether the current call runs under the host's FIPS-approved-only policy.
     static FIPS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// Whether the current call runs under the host's exclusive CNSA hybrid profile.
+    static CNSA: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
+
+/// Installs the host's exclusive CNSA profile for one call, restoring it on drop.
+/// The CNSA profile implies the FIPS policy; callers install both.
+pub(crate) struct CnsaScope(bool);
+impl CnsaScope {
+    pub(crate) fn install(on: bool) -> Self {
+        Self(CNSA.with(|f| f.replace(on)))
+    }
+}
+impl Drop for CnsaScope {
+    fn drop(&mut self) {
+        CNSA.with(|f| f.set(self.0));
+    }
+}
+
+/// True under `--algorithm-policy cnsa`: only `ipg-public-mlkem1024-p384-v1`
+/// identities, and nothing classical-only, may be used.
+pub(crate) fn cnsa() -> bool {
+    CNSA.with(std::cell::Cell::get)
+}
+
+/// Every algorithm an `ipg-public-mlkem1024-p384-v1` identity uses, by role.
+/// The exclusive-profile test checks each against CSA PP-26-4956's Tables I
+/// and II; the only entry outside them is [`MLKEM1024_P384_COMBINER`].
+pub const MLKEM1024_P384_ALGORITHMS: &[(&str, &str)] = &[
+    ("key-establishment", "ml-kem-1024"),
+    ("key-establishment", "ecdh-p384"),
+    ("kem-combiner", MLKEM1024_P384_COMBINER),
+    ("key-derivation", "hkdf-sha384"),
+    ("content-encryption", "aes-256-gcm"),
+    ("signature", "ecdsa-p384-sha384"),
+    ("signature", "ml-dsa-87"),
+    ("fingerprint", "sha-384"),
+    ("secret-key-kdf", "pbkdf2-hmac-sha512"),
+    ("secret-key-encryption", "aes-256-gcm"),
+];
 
 /// Installs the host's algorithm policy for one call, restoring it on drop.
 pub(crate) struct FipsScope(bool);
@@ -375,10 +485,18 @@ fn not_approved(what: &str) -> Error {
     )
 }
 
-/// Under the FIPS policy only P-384 suites (ECDH/ECDSA P-384, AES-256-GCM,
-/// SHA-384, and ML-KEM-768/ML-DSA-65 in the composite suite) are usable.
+/// Under the FIPS policy only suites built from FIPS-approved components are
+/// usable: the P-384 suites (ECDH/ECDSA P-384, AES-256-GCM, SHA-384, and
+/// ML-DSA-65 in the composite suite) and `ipg-public-mlkem1024-p384-v1`. Under
+/// the exclusive CNSA profile only `ipg-public-mlkem1024-p384-v1` is.
 pub(crate) fn require_approved(suite: Suite) -> Result<()> {
-    if fips() && !matches!(suite, Suite::P384 | Suite::P384MlDsa) {
+    if cnsa() && suite != Suite::MlKem1024P384 {
+        return Err(Error::new(
+            "policy_mismatch",
+            "The host allows only the CNSA hybrid profile; only ipg-public-mlkem1024-p384-v1 identities may be used",
+        ));
+    }
+    if fips() && !matches!(suite, Suite::P384 | Suite::P384MlDsa | Suite::MlKem1024P384) {
         return Err(not_approved(
             "this identity's suite (X25519, Ed25519 or ChaCha20-Poly1305)",
         ));
@@ -449,7 +567,7 @@ fn fingerprint(suite: Suite, encryption: &[u8], signing: &[u8]) -> Result<String
     let framed = frame(suite.identity_domain(), &[encryption, signing]);
     Ok(match suite {
         Suite::Curve25519 => crate::hex::encode(Sha256::digest(&framed)?),
-        Suite::P384 | Suite::Hybrid | Suite::P384MlDsa => {
+        Suite::P384 | Suite::Hybrid | Suite::P384MlDsa | Suite::MlKem1024P384 => {
             crate::hex::encode(Sha384::digest(&framed)?)
         }
     })
@@ -508,10 +626,63 @@ fn mldsa_keys(seeds: &[u8]) -> Result<MlDsaKeys> {
     }
     Ok(keys)
 }
+fn cnsa_kem_seed(seeds: &[u8]) -> Result<&[u8; hybrid_kem::DECAPS_KEY_LEN]> {
+    seeds
+        .get(CNSA_KEM_SEED)
+        .and_then(|s| s.try_into().ok())
+        .ok_or_else(|| Error::new("invalid_format", "Unexpected seed length"))
+}
+/// ML-DSA-87 keys from the FIPS 204 seed in `ipg-secret-mlkem1024-p384-v1`.
+struct MlDsa87Keys {
+    public: Box<[u8; mldsa87::PUBLIC_KEY_LEN]>,
+    secret: Box<Zeroizing<[u8; mldsa87::SECRET_KEY_LEN]>>,
+}
+fn mldsa87_keys(seeds: &[u8]) -> Result<MlDsa87Keys> {
+    let seed: &[u8; 32] = seeds
+        .get(CNSA_MLDSA_SEED)
+        .and_then(|s| s.try_into().ok())
+        .ok_or_else(|| Error::new("invalid_format", "Unexpected seed length"))?;
+    let mut keys = MlDsa87Keys {
+        public: Box::new([0; mldsa87::PUBLIC_KEY_LEN]),
+        secret: Box::new(Zeroizing::new([0; mldsa87::SECRET_KEY_LEN])),
+    };
+    if !mldsa87::keygen(seed, &mut keys.public, &mut keys.secret) {
+        return Err(Error::new(
+            "entropy_unavailable",
+            "ML-DSA-87 key pair failed its pairwise consistency check",
+        ));
+    }
+    Ok(keys)
+}
+/// The MLKEM1024-P384 encapsulation key, and the ECDSA P-384 point followed by
+/// the ML-DSA-87 public key, of `ipg-secret-mlkem1024-p384-v1` seeds.
+fn cnsa_public_keys(seeds: &[u8]) -> Result<(Vec<u8>, Vec<u8>)> {
+    let scalar = seeds
+        .get(CNSA_ECDSA_SCALAR)
+        .ok_or_else(|| Error::new("invalid_format", "Unexpected seed length"))?;
+    let mut enc = vec![0; hybrid_kem::ENCAPS_KEY_LEN];
+    hybrid_kem::generate_key_pair_derand(
+        cnsa_kem_seed(seeds)?,
+        enc.as_mut_slice().try_into().expect("sized above"),
+    )?;
+    let mut sig = vec![0; P384_POINT_LEN];
+    EcdsaP384Sha384::public_key(scalar, &mut sig)?;
+    sig.extend_from_slice(&mldsa87_keys(seeds)?.public[..]);
+    Ok((enc, sig))
+}
 /// Derive the public identity of software seeds: X25519 [0..32], Ed25519 [32..64],
 /// and for hybrid identities the ML-KEM-768 seed [64..128] and ML-DSA-65 seed
 /// [128..160].
 fn public_from_seeds(suite: Suite, seeds: &[u8]) -> Result<PublicKey> {
+    if suite == Suite::MlKem1024P384 {
+        let (enc, sig) = cnsa_public_keys(seeds)?;
+        return Ok(PublicKey {
+            format: suite.key_format().into(),
+            encryption_key: crate::hex::encode(&enc),
+            signing_key: crate::hex::encode(&sig),
+            fingerprint: fingerprint(suite, &enc, &sig)?,
+        });
+    }
     let (mut x25519, mut ed25519) = ([0; 32], [0; 32]);
     X25519::public_key(&seeds[..32], &mut x25519)?;
     Ed25519::public_key(&seeds[32..64], &mut ed25519)?;
@@ -549,6 +720,19 @@ impl PublicKey {
         }
         if suite == Suite::P384MlDsa {
             p384_point(&enc)?;
+            p384_point(&sig[..P384_POINT_LEN])?;
+        }
+        if suite == Suite::MlKem1024P384 {
+            // FIPS 203 modulus check on the ML-KEM-1024 half, curve check on P-384's.
+            let (kem, point) = enc.split_at(kem1024::ENCAPS_KEY_LEN);
+            MlKem1024::validate_encapsulation_key(kem.try_into().expect("checked length"))
+                .map_err(|_| {
+                    Error::new(
+                        "invalid_format",
+                        "ML-KEM-1024 encapsulation key is not canonically encoded",
+                    )
+                })?;
+            p384_point(point)?;
             p384_point(&sig[..P384_POINT_LEN])?;
         }
         if suite == Suite::Hybrid {
@@ -629,6 +813,9 @@ impl IdentityKey for SoftwareIdentity {
         Custody::Software
     }
     fn sign_raw(&self, message: &[u8]) -> Result<Vec<u8>> {
+        if self.public.suite()? == Suite::MlKem1024P384 {
+            return cnsa_sign(&self.seeds, message);
+        }
         let mut signature = vec![0; 64];
         Ed25519::sign(&self.seeds[32..64], message, &mut signature)?;
         if self.public.suite()? == Suite::Hybrid {
@@ -650,6 +837,19 @@ impl IdentityKey for SoftwareIdentity {
         Ok(signature)
     }
     fn agree(&self, peer: &[u8]) -> Result<Zeroizing<Vec<u8>>> {
+        if self.public.suite()? == Suite::MlKem1024P384 {
+            let ciphertext: &[u8; hybrid_kem::CIPHERTEXT_LEN] = peer.try_into().map_err(|_| {
+                Error::new(
+                    "invalid_format",
+                    "Ephemeral key does not match the identity suite",
+                )
+            })?;
+            let mut shared = Zeroizing::new([0; hybrid_kem::SHARED_SECRET_LEN]);
+            // ML-KEM's implicit rejection: a forged ML-KEM half yields an unrelated
+            // secret, so the envelope fails AEAD authentication without an oracle.
+            hybrid_kem::decapsulate(cnsa_kem_seed(&self.seeds)?, ciphertext, &mut shared)?;
+            return Ok(Zeroizing::new(shared.to_vec()));
+        }
         let (ciphertext, x25519) = match self.public.suite()? {
             Suite::Hybrid if peer.len() == CIPHERTEXT_LEN + 32 => peer.split_at(CIPHERTEXT_LEN),
             Suite::Curve25519 => (&[][..], peer),
@@ -679,6 +879,27 @@ impl IdentityKey for SoftwareIdentity {
         shared.extend_from_slice(classical.as_ref());
         Ok(shared)
     }
+}
+/// ECDSA P-384 (SHA-384) followed by hedged ML-DSA-87 over the same message.
+fn cnsa_sign(seeds: &[u8], message: &[u8]) -> Result<Vec<u8>> {
+    let scalar = seeds
+        .get(CNSA_ECDSA_SCALAR)
+        .ok_or_else(|| Error::new("invalid_format", "Unexpected seed length"))?;
+    let mut signature = vec![0; P384_SIGNATURE_LEN];
+    EcdsaP384Sha384::sign(scalar, message, &mut signature)?;
+    let keys = mldsa87_keys(seeds)?;
+    let mut pq = vec![0; mldsa87::SIGNATURE_LEN];
+    if !mldsa87::sign(
+        &keys.secret,
+        message,
+        P384_MLDSA87_CONTEXT,
+        &*random::<32>()?,
+        pq.as_mut_slice().try_into().expect("sized above"),
+    ) {
+        return Err(Error::new("authentication_failed", "ML-DSA signing failed"));
+    }
+    signature.extend_from_slice(&pq);
+    Ok(signature)
 }
 pub fn unlock_identity(secret: &SecretKey, password: &[u8]) -> Result<SoftwareIdentity> {
     Ok(SoftwareIdentity {
@@ -779,6 +1000,30 @@ pub(crate) fn verify_message(
                 ));
             }
         }
+        Suite::MlKem1024P384 => {
+            // Two signatures over the same framed message; both must verify.
+            let signature = hex_exact(signature, suite.signature_len())?;
+            let (ecdsa, pq) = signature.split_at(P384_SIGNATURE_LEN);
+            if !EcdsaP384Sha384::has_low_s(ecdsa)? {
+                return Err(Error::new(
+                    "authentication_failed",
+                    "ECDSA signature is not in canonical low-s form",
+                ));
+            }
+            EcdsaP384Sha384::verify(&key[..P384_POINT_LEN], message, ecdsa)?;
+            let valid = mldsa87::verify(
+                key[P384_POINT_LEN..].try_into().expect("checked length"),
+                message,
+                P384_MLDSA87_CONTEXT,
+                pq.try_into().expect("checked length"),
+            );
+            if !valid {
+                return Err(Error::new(
+                    "authentication_failed",
+                    "Cryptographic operation rejected its input",
+                ));
+            }
+        }
     }
     Ok(())
 }
@@ -803,7 +1048,7 @@ pub(crate) fn sign_message(key: &dyn IdentityKey, message: &[u8]) -> Result<Stri
     if signature.len() != suite.signature_len() {
         return Err(failure());
     }
-    if matches!(suite, Suite::P384 | Suite::P384MlDsa) {
+    if matches!(suite, Suite::P384 | Suite::P384MlDsa | Suite::MlKem1024P384) {
         EcdsaP384Sha384::normalize_s(&mut signature[..P384_SIGNATURE_LEN])
             .map_err(|_| failure())?;
     }
@@ -850,10 +1095,10 @@ pub(crate) fn password_key(password: &[u8], salt: &[u8]) -> Result<Zeroizing<[u8
 }
 fn secret_aad(p: &PublicKey, salt: &[u8], nonce: &[u8]) -> Result<Vec<u8>> {
     // The hybrid domain keeps the two secret formats from ever sharing AAD.
-    let domain = if p.format == HYBRID_KEY_FORMAT {
-        "IPG secret hybrid v1 argon2id-m65536-t3-p4"
-    } else {
-        "IPG secret v1 argon2id-m65536-t3-p4"
+    let domain = match p.format.as_str() {
+        HYBRID_KEY_FORMAT => "IPG secret hybrid v1 argon2id-m65536-t3-p4",
+        MLKEM1024_P384_KEY_FORMAT => "IPG secret mlkem1024-p384 v1 pbkdf2-hmac-sha2-512-i600000",
+        _ => "IPG secret v1 argon2id-m65536-t3-p4",
     };
     Ok(frame(domain, &[&ipg_json::to_vec(p)?, salt, nonce]))
 }
@@ -862,18 +1107,96 @@ pub fn generate(password: &[u8]) -> Result<SecretKey> {
 }
 /// Generate a software identity in a suite with a software secret format.
 pub fn generate_identity(suite: Suite, password: &[u8]) -> Result<SecretKey> {
+    require_approved(suite)?;
     let (_, length) = suite.software_secret().ok_or_else(|| {
         Error::new(
             "invalid_request",
             "This identity suite has no software secret-key format",
         )
     })?;
+    if suite == Suite::MlKem1024P384 {
+        return protect(suite, cnsa_seeds()?, password);
+    }
     let seeds = Zeroizing::new(random::<160>()?[..length].to_vec());
     if suite == Suite::Hybrid {
         mlkem_pairwise_check(&seeds)?;
         mldsa_keys(&seeds)?;
     }
     protect(suite, seeds, password)
+}
+/// Fresh `ipg-secret-mlkem1024-p384-v1` seeds. A P-384 scalar outside [1, n),
+/// drawn directly or expanded from the KEM seed, is redrawn (negligible odds).
+/// The KEM pair must agree with itself and the ML-DSA-87 pair passes its
+/// pairwise test before the seeds are ever stored.
+fn cnsa_seeds() -> Result<Zeroizing<Vec<u8>>> {
+    for _ in 0..16 {
+        let seeds = Zeroizing::new(random::<CNSA_SEED_LEN>()?.to_vec());
+        let Ok((enc, _)) = cnsa_public_keys(&seeds) else {
+            continue;
+        };
+        let mut ciphertext = [0; hybrid_kem::CIPHERTEXT_LEN];
+        let (mut sent, mut received) = (
+            Zeroizing::new([0; hybrid_kem::SHARED_SECRET_LEN]),
+            Zeroizing::new([0; hybrid_kem::SHARED_SECRET_LEN]),
+        );
+        hybrid_kem::encapsulate(
+            &mut ic_drbg::Rng::from_os()?,
+            enc.as_slice().try_into().expect("encapsulation key length"),
+            &mut ciphertext,
+            &mut sent,
+        )?;
+        hybrid_kem::decapsulate(cnsa_kem_seed(&seeds)?, &ciphertext, &mut received)?;
+        if !ic_core::ct::verify(sent.as_ref(), received.as_ref()) {
+            return Err(Error::new(
+                "entropy_unavailable",
+                "Generated MLKEM1024-P384 key pair failed its pairwise consistency check",
+            ));
+        }
+        return Ok(seeds);
+    }
+    Err(Error::new(
+        "entropy_unavailable",
+        "Could not draw a valid P-384 scalar",
+    ))
+}
+/// Seal or open protected seeds under the suite's passphrase scheme: Argon2id
+/// with ChaCha20-Poly1305, or for `ipg-secret-mlkem1024-p384-v1` PBKDF2-HMAC-SHA-512
+/// with AES-256-GCM.
+fn seal_seeds(
+    suite: Suite,
+    password: &[u8],
+    salt: &[u8],
+    nonce: &[u8],
+    aad: &[u8],
+    seeds: &mut [u8],
+) -> Result<[u8; 16]> {
+    let mut tag = [0; 16];
+    if suite == Suite::MlKem1024P384 {
+        let key = approved_password_key(password, salt)?;
+        Aes256Gcm::new(key.as_ref())?.seal_detached(nonce, aad, seeds, &mut tag)?;
+    } else {
+        let key = password_key(password, salt)?;
+        ChaCha20Poly1305::new(key.as_ref())?.seal_detached(nonce, aad, seeds, &mut tag)?;
+    }
+    Ok(tag)
+}
+fn open_seeds(
+    suite: Suite,
+    password: &[u8],
+    salt: &[u8],
+    nonce: &[u8],
+    aad: &[u8],
+    seeds: &mut [u8],
+    tag: &[u8],
+) -> Result<()> {
+    if suite == Suite::MlKem1024P384 {
+        let key = approved_password_key(password, salt)?;
+        Aes256Gcm::new(key.as_ref())?.open_detached(nonce, aad, seeds, tag)?;
+    } else {
+        let key = password_key(password, salt)?;
+        ChaCha20Poly1305::new(key.as_ref())?.open_detached(nonce, aad, seeds, tag)?;
+    }
+    Ok(())
 }
 /// FIPS 203 pairwise consistency: a fresh key pair must agree with itself before
 /// its seed is ever stored.
@@ -914,18 +1237,18 @@ pub(crate) fn protect(
     let public = public_from_seeds(suite, &seeds)?;
     let salt = random::<16>()?;
     let nonce = random::<12>()?;
-    let key = password_key(password, salt.as_ref())?;
-    let mut tag = [0; 16];
-    ChaCha20Poly1305::new(key.as_ref())?.seal_detached(
+    let tag = seal_seeds(
+        suite,
+        password,
+        salt.as_ref(),
         nonce.as_ref(),
         &secret_aad(&public, salt.as_ref(), nonce.as_ref())?,
         &mut seeds[..],
-        &mut tag,
     )?;
     Ok(SecretKey {
         format: format.into(),
         public,
-        kdf: "argon2id-m65536-t3-p4".into(),
+        kdf: suite.secret_kdf().into(),
         salt: crate::hex::encode(salt.as_ref()),
         nonce: crate::hex::encode(nonce.as_ref()),
         ciphertext: crate::hex::encode(&seeds[..]),
@@ -952,8 +1275,10 @@ pub(crate) fn unlock_seeds(secret: &SecretKey, password: &[u8]) -> Result<Zeroiz
     let salt = bytes::<16>(&secret.salt)?;
     let nonce = bytes::<12>(&secret.nonce)?;
     let mut seeds = Zeroizing::new(hex_exact(&secret.ciphertext, secret.seed_len()?)?);
-    let key = password_key(password, &salt)?;
-    ChaCha20Poly1305::new(key.as_ref())?.open_detached(
+    open_seeds(
+        suite,
+        password,
+        &salt,
         &nonce,
         &secret_aad(&secret.public, &salt, &nonce)?,
         &mut seeds[..],
@@ -1001,6 +1326,18 @@ fn envelope_key(suite: Suite, shared: &[u8], e: &Envelope) -> Result<Zeroizing<[
             Ok(key)
         }
         Suite::P384 | Suite::P384MlDsa => x963_kdf_sha384(shared, &p384_shared_info(&aad)?),
+        Suite::MlKem1024P384 => {
+            // A KDF over the one KEM secret, not a combiner: IronCrypto's
+            // MLKEM1024-P384 has already combined the two components.
+            let mut key = Zeroizing::new([0; 32]);
+            Hkdf::<HmacSha384>::derive(
+                shared,
+                b"IPG encryption mlkem1024-p384 v1",
+                &aad,
+                key.as_mut(),
+            )?;
+            Ok(key)
+        }
     }
 }
 fn seal(suite: Suite, key: &[u8], nonce: &[u8], aad: &[u8], data: &mut [u8]) -> Result<[u8; 16]> {
@@ -1009,7 +1346,7 @@ fn seal(suite: Suite, key: &[u8], nonce: &[u8], aad: &[u8], data: &mut [u8]) -> 
         Suite::Curve25519 | Suite::Hybrid => {
             ChaCha20Poly1305::new(key)?.seal_detached(nonce, aad, data, &mut tag)?
         }
-        Suite::P384 | Suite::P384MlDsa => {
+        Suite::P384 | Suite::P384MlDsa | Suite::MlKem1024P384 => {
             Aes256Gcm::new(key)?.seal_detached(nonce, aad, data, &mut tag)?
         }
     }
@@ -1027,7 +1364,7 @@ fn open(
         Suite::Curve25519 | Suite::Hybrid => {
             ChaCha20Poly1305::new(key)?.open_detached(nonce, aad, data, tag)?
         }
-        Suite::P384 | Suite::P384MlDsa => {
+        Suite::P384 | Suite::P384MlDsa | Suite::MlKem1024P384 => {
             Aes256Gcm::new(key)?.open_detached(nonce, aad, data, tag)?
         }
     }
@@ -1057,6 +1394,10 @@ pub(crate) fn ephemeral(suite: Suite) -> Result<(Zeroizing<Vec<u8>>, Vec<u8>)> {
                 "Could not draw a valid ephemeral scalar",
             ))
         }
+        Suite::MlKem1024P384 => Err(Error::new(
+            "invalid_request",
+            "MLKEM1024-P384 envelopes encapsulate; they have no separate ephemeral key",
+        )),
     }
 }
 fn ephemeral_agree(suite: Suite, secret: &[u8], peer: &[u8]) -> Result<Zeroizing<Vec<u8>>> {
@@ -1072,6 +1413,12 @@ fn ephemeral_agree(suite: Suite, secret: &[u8], peer: &[u8]) -> Result<Zeroizing
     match suite {
         Suite::Curve25519 | Suite::Hybrid => X25519::agree(secret, peer, &mut shared)?,
         Suite::P384 | Suite::P384MlDsa => EcdhP384::agree(secret, peer, &mut shared)?,
+        Suite::MlKem1024P384 => {
+            return Err(Error::new(
+                "invalid_request",
+                "MLKEM1024-P384 envelopes encapsulate; they have no separate key agreement",
+            ));
+        }
     }
     Ok(shared)
 }
@@ -1080,6 +1427,30 @@ fn ephemeral_agree(suite: Suite, secret: &[u8], peer: &[u8]) -> Result<Zeroizing
 /// the combined secret is `ss_ML-KEM || ss_X25519`.
 fn encapsulate(suite: Suite, recipient: &[u8]) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>)> {
     require_approved(suite)?;
+    if suite == Suite::MlKem1024P384 {
+        let key: &[u8; hybrid_kem::ENCAPS_KEY_LEN] = recipient.try_into().map_err(|_| {
+            Error::new(
+                "invalid_format",
+                "Encryption key does not match the identity suite",
+            )
+        })?;
+        let mut ciphertext = vec![0; hybrid_kem::CIPHERTEXT_LEN];
+        let mut shared = Zeroizing::new([0; hybrid_kem::SHARED_SECRET_LEN]);
+        let mut rng = ic_drbg::Rng::from_os().map_err(|_| {
+            Error::new(
+                "entropy_unavailable",
+                "Operating system randomness unavailable",
+            )
+        })?;
+        // Validates both halves of the key (FIPS 203 section 7.2, and on-curve).
+        hybrid_kem::encapsulate(
+            &mut rng,
+            key,
+            ciphertext.as_mut_slice().try_into().expect("sized above"),
+            &mut shared,
+        )?;
+        return Ok((ciphertext, Zeroizing::new(shared.to_vec())));
+    }
     let (kem_key, classical) = match suite {
         Suite::Hybrid => recipient.split_at(ENCAPS_KEY_LEN),
         _ => (&[][..], recipient),
@@ -1452,6 +1823,203 @@ mod tests {
         let v1 = generate(PASSWORD).unwrap();
         let v1_envelope = encrypt(&v1.public, &v1.public.fingerprint, b"x").unwrap();
         assert!(decrypt(&secret, PASSWORD, &v1_envelope).is_err());
+    }
+
+    fn flip(hex: &str, index: usize) -> String {
+        let mut text = hex.to_owned().into_bytes();
+        text[index] = if text[index] == b'0' { b'1' } else { b'0' };
+        String::from_utf8(text).unwrap()
+    }
+
+    #[test]
+    fn mlkem1024_p384_identity_round_trips_and_requires_both_signatures() {
+        let secret = generate_identity(Suite::MlKem1024P384, PASSWORD).unwrap();
+        assert_eq!(secret.format, MLKEM1024_P384_SECRET_FORMAT);
+        assert_eq!(secret.kdf, APPROVED_SECRET_KDF);
+        assert_eq!(secret.ciphertext.len(), 2 * CNSA_SEED_LEN);
+        let public = secret.public.clone();
+        assert_eq!(public.format, MLKEM1024_P384_KEY_FORMAT);
+        assert_eq!(public.fingerprint.len(), 96, "SHA-384 fingerprint");
+        assert_eq!(public.encryption_key.len(), 2 * hybrid_kem::ENCAPS_KEY_LEN);
+        assert_eq!(
+            public.signing_key.len(),
+            2 * (P384_POINT_LEN + mldsa87::PUBLIC_KEY_LEN)
+        );
+
+        let envelope = encrypt(&public, &public.fingerprint, b"category five").unwrap();
+        assert_eq!(envelope.suite, MLKEM1024_P384_SUITE);
+        assert_eq!(envelope.ephemeral_key.len(), 2 * hybrid_kem::CIPHERTEXT_LEN);
+        assert_eq!(
+            &*decrypt(&secret, PASSWORD, &envelope).unwrap(),
+            b"category five"
+        );
+        // Altering the ML-KEM-1024 half or the P-384 half of the KEM ciphertext
+        // breaks authentication (or, for an off-curve point, parsing).
+        for index in [10, 2 * kem1024::CIPHERTEXT_LEN + 10] {
+            let mut tampered = envelope.clone();
+            tampered.ephemeral_key = flip(&envelope.ephemeral_key, index);
+            assert!(decrypt(&secret, PASSWORD, &tampered).is_err(), "{index}");
+        }
+        // Every other envelope field is bound too.
+        for field in ["nonce", "tag", "ciphertext"] {
+            let mut tampered = ipg_json::to_value(&envelope).unwrap();
+            let value = tampered[field].as_str().unwrap().to_owned();
+            tampered[field] = flip(&value, 0).into();
+            let tampered: Envelope = ipg_json::from_value(tampered).unwrap();
+            assert!(decrypt(&secret, PASSWORD, &tampered).is_err(), "{field}");
+        }
+
+        let signature = sign(&secret, PASSWORD, b"content").unwrap();
+        assert_eq!(signature.algorithm, P384_MLDSA87);
+        verify(&public, &public.fingerprint, &signature, b"content").unwrap();
+        assert!(verify(&public, &public.fingerprint, &signature, b"contenT").is_err());
+        let raw = hex_exact(&signature.signature, Suite::MlKem1024P384.signature_len()).unwrap();
+        assert!(EcdsaP384Sha384::has_low_s(&raw[..P384_SIGNATURE_LEN]).unwrap());
+        // Both signatures are required: corrupt either and verification fails.
+        for index in [
+            10,
+            2 * P384_SIGNATURE_LEN + 10,
+            signature.signature.len() - 2,
+        ] {
+            let mut altered = clone_signature(&signature);
+            altered.signature = flip(&signature.signature, index);
+            assert!(
+                verify(&public, &public.fingerprint, &altered, b"content").is_err(),
+                "{index}"
+            );
+        }
+        // Stripping to the ECDSA half, or relabeling, is refused.
+        for (algorithm, bytes) in [
+            (ECDSA_P384, &signature.signature[..2 * P384_SIGNATURE_LEN]),
+            (P384_MLDSA, &signature.signature[..]),
+            (COMPOSITE, &signature.signature[..]),
+        ] {
+            let mut stripped = clone_signature(&signature);
+            stripped.algorithm = algorithm.into();
+            stripped.signature = bytes.into();
+            assert!(
+                verify(&public, &public.fingerprint, &stripped, b"content").is_err(),
+                "{algorithm}"
+            );
+        }
+        // Another suite's envelope or signature is never accepted for this identity.
+        let hybrid = generate_identity(Suite::Hybrid, PASSWORD).unwrap();
+        let foreign = encrypt(&hybrid.public, &hybrid.public.fingerprint, b"x").unwrap();
+        assert!(decrypt(&secret, PASSWORD, &foreign).is_err());
+        let mut relabeled = envelope.clone();
+        relabeled.suite = P384_SUITE.into();
+        assert!(decrypt(&secret, PASSWORD, &relabeled).is_err());
+    }
+
+    fn clone_signature(s: &Signature) -> Signature {
+        ipg_json::from_value(ipg_json::to_value(s).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn mlkem1024_p384_secret_is_sealed_with_approved_algorithms_only() {
+        let secret = generate_identity(Suite::MlKem1024P384, PASSWORD).unwrap();
+        unlock_identity(&secret, PASSWORD).unwrap();
+        assert!(unlock_identity(&secret, b"another strong passphrase 42").is_err());
+        // The KDF is fixed per format: an Argon2id label is refused before any
+        // passphrase work, and so is relabeling the secret as a hybrid one.
+        let mut relabeled = ipg_json::to_value(&secret).unwrap();
+        relabeled["kdf"] = "argon2id-m65536-t3-p4".into();
+        let relabeled: SecretKey = ipg_json::from_value(relabeled).unwrap();
+        assert_eq!(relabeled.validate().unwrap_err().code, "invalid_format");
+        let mut relabeled = ipg_json::to_value(&secret).unwrap();
+        relabeled["format"] = HYBRID_SECRET_FORMAT.into();
+        let relabeled: SecretKey = ipg_json::from_value(relabeled).unwrap();
+        assert_eq!(relabeled.validate().unwrap_err().code, "invalid_format");
+        // An older format cannot borrow the PBKDF2 label either.
+        let classical = generate(PASSWORD).unwrap();
+        let mut borrowed = ipg_json::to_value(&classical).unwrap();
+        borrowed["kdf"] = APPROVED_SECRET_KDF.into();
+        let borrowed: SecretKey = ipg_json::from_value(borrowed).unwrap();
+        assert_eq!(borrowed.validate().unwrap_err().code, "invalid_format");
+        // A non-canonical ML-KEM-1024 key or an off-curve P-384 point is refused.
+        let mut noncanonical = secret.public.clone();
+        noncanonical.encryption_key.replace_range(..4, "ffff");
+        assert!(noncanonical.validate().is_err());
+        let mut off_curve = secret.public.clone();
+        let end = off_curve.encryption_key.len();
+        let last = off_curve.encryption_key[end - 2..].to_owned();
+        off_curve
+            .encryption_key
+            .replace_range(end - 2.., if last == "00" { "01" } else { "00" });
+        assert!(off_curve.validate().is_err());
+    }
+
+    /// CSA PP-26-4956's appendix: Table I (CNSA 2.0) and the P-384 rows of
+    /// Table II (CNSA 1.0) that the owner's hybrid policy pairs with it.
+    /// HKDF and PBKDF2 are HMAC constructions over the listed hashes.
+    const CNSA_TABLES: &[(&str, &str)] = &[
+        ("ml-kem-1024", "Table I: ML-KEM-1024"),
+        ("ml-dsa-87", "Table I: ML-DSA-87"),
+        ("aes-256-gcm", "Table I: AES, 256-bit keys"),
+        ("sha-384", "Table I: SHA-384"),
+        ("hkdf-sha384", "Table I: SHA-384 (HMAC-based KDF)"),
+        ("pbkdf2-hmac-sha512", "Table I: SHA-512 (HMAC-based KDF)"),
+        ("ecdh-p384", "Table II: ECDH on P-384"),
+        ("ecdsa-p384-sha384", "Table II: ECDSA on P-384 with SHA-384"),
+    ];
+
+    /// The exclusive-profile test (CSA action 5). It enumerates every algorithm
+    /// the CNSA hybrid identity uses and fails on any outsider except the one
+    /// recorded exception, the SHA3-256 combiner inside IronCrypto's KEM (D4).
+    /// It also enumerates every identity suite and fails if the CNSA profile
+    /// would permit any but the hybrid one.
+    #[test]
+    fn cnsa_profile_admits_no_outsider() {
+        let outsiders: Vec<&str> = MLKEM1024_P384_ALGORITHMS
+            .iter()
+            .map(|(_, algorithm)| *algorithm)
+            .filter(|algorithm| !CNSA_TABLES.iter().any(|(id, _)| id == algorithm))
+            .collect();
+        assert_eq!(
+            outsiders,
+            [MLKEM1024_P384_COMBINER],
+            "only the D4 combiner may sit outside CSA Tables I and II"
+        );
+        // The names on the wire say the same thing as the list.
+        assert_eq!(MLKEM1024_P384_SUITE, "mlkem1024-p384-hkdf-sha384-aes256gcm");
+        assert_eq!(P384_MLDSA87, "ecdsa-p384-mldsa87");
+        assert_eq!(APPROVED_SECRET_KDF, "pbkdf2-hmac-sha2-512-i600000");
+        assert_eq!(Suite::MlKem1024P384.fingerprint_len(), 48, "SHA-384");
+
+        // Nothing but the hybrid identity is usable under the profile.
+        let _fips = FipsScope::install(true);
+        let _cnsa = CnsaScope::install(true);
+        for suite in Suite::ALL {
+            assert_eq!(
+                require_approved(suite).is_ok(),
+                suite == Suite::MlKem1024P384,
+                "{suite:?}"
+            );
+        }
+        // Passphrase sealing other than PBKDF2 with AES-256-GCM is refused, and
+        // the hybrid identity works end to end inside the profile.
+        assert!(generate_identity(Suite::Hybrid, PASSWORD).is_err());
+        assert!(generate_identity(Suite::Curve25519, PASSWORD).is_err());
+        let secret = generate_identity(Suite::MlKem1024P384, PASSWORD).unwrap();
+        let envelope = encrypt(&secret.public, &secret.public.fingerprint, b"x").unwrap();
+        assert_eq!(&*decrypt(&secret, PASSWORD, &envelope).unwrap(), b"x");
+        let signature = sign(&secret, PASSWORD, b"x").unwrap();
+        verify(&secret.public, &secret.public.fingerprint, &signature, b"x").unwrap();
+        let p384 = alice();
+        assert!(encrypt(p384.public(), &p384.public().fingerprint, b"x").is_err());
+        assert!(sign_with(&p384, b"x").is_err());
+    }
+
+    #[test]
+    fn fips_policy_admits_the_mlkem1024_p384_identity() {
+        let _fips = FipsScope::install(true);
+        assert!(generate_identity(Suite::Hybrid, PASSWORD).is_err());
+        let secret = generate_identity(Suite::MlKem1024P384, PASSWORD).unwrap();
+        let envelope = encrypt(&secret.public, &secret.public.fingerprint, b"y").unwrap();
+        assert_eq!(&*decrypt(&secret, PASSWORD, &envelope).unwrap(), b"y");
+        // P-384 identities stay usable under FIPS, unlike under the CNSA profile.
+        let p384 = alice();
+        sign_with(&p384, b"y").unwrap();
     }
 
     #[test]

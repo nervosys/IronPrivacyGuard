@@ -88,12 +88,15 @@ impl Header {
     }
 }
 
-/// The content cipher: AES-256-GCM when every recipient is a P-384 identity
-/// (CNSA-aligned), otherwise ChaCha20-Poly1305.
+/// The content cipher: AES-256-GCM when every recipient is a P-384 or
+/// MLKEM1024-P384 identity, otherwise ChaCha20-Poly1305.
 fn cipher_for(recipients: &[PublicKey]) -> Result<Cipher> {
     let mut all_p384 = true;
     for public in recipients {
-        all_p384 &= matches!(public.suite()?, Suite::P384 | Suite::P384MlDsa);
+        all_p384 &= matches!(
+            public.suite()?,
+            Suite::P384 | Suite::P384MlDsa | Suite::MlKem1024P384
+        );
     }
     Ok(if all_p384 {
         Cipher::Aes256Gcm

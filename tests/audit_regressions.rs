@@ -587,12 +587,24 @@ fn fips_host_policy_refuses_non_approved_algorithms() {
         ..Host::default()
     };
     let refused = |request: Value| run(request, &fips).unwrap_err();
-    // Software keys are sealed with Argon2id and ChaCha20-Poly1305.
-    assert_eq!(
-        refused(json!({"operation":"key.generate","output":f.path("new"),
-            "passphrase_file":f.path("pass")})),
-        "policy_mismatch"
-    );
+    // Curve25519 and ipg-public-hybrid-v1 software keys are sealed with Argon2id
+    // and ChaCha20-Poly1305.
+    for identity in ["ipg-public-v1", "ipg-public-hybrid-v1"] {
+        assert_eq!(
+            refused(json!({"operation":"key.generate","output":f.path("new"),
+                "passphrase_file":f.path("pass"),"identity":identity})),
+            "policy_mismatch"
+        );
+    }
+    // The default under this policy is the category-5 hybrid, sealed with
+    // PBKDF2-HMAC-SHA-512 and AES-256-GCM.
+    run(
+        json!({"operation":"key.generate","output":f.path("new"),"passphrase_file":f.path("pass")}),
+        &fips,
+    )
+    .unwrap();
+    let made: Value = ipg_json::from_slice(&fs::read(f.path("new")).unwrap()).unwrap();
+    assert_eq!(made["format"], "ipg-secret-mlkem1024-p384-v1");
     // Curve25519 recipients use X25519 and ChaCha20-Poly1305.
     assert_eq!(
         refused(

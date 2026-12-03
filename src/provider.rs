@@ -424,7 +424,9 @@ impl KeyFile {
         }
         let header: Header = ipg_json::from_slice(data)?;
         match header.format.as_str() {
-            crypto::SECRET_FORMAT | crypto::HYBRID_SECRET_FORMAT => {
+            crypto::SECRET_FORMAT
+            | crypto::HYBRID_SECRET_FORMAT
+            | crypto::MLKEM1024_P384_SECRET_FORMAT => {
                 let secret: SecretKey = ipg_json::from_slice(data)?;
                 secret.validate()?;
                 Ok(Self::Software(secret))
@@ -506,6 +508,10 @@ pub struct Host {
     pub paths: Option<crate::files::PathPolicy>,
     /// Allow only FIPS-approved algorithms (`--algorithm-policy fips`).
     pub fips: bool,
+    /// The exclusive CNSA hybrid profile (`--algorithm-policy cnsa`): only
+    /// `ipg-public-mlkem1024-p384-v1` identities, nothing classical-only, no MLS,
+    /// OpenPGP, Shamir backups or classical hardware and service keys. Implies `fips`.
+    pub cnsa: bool,
 }
 /// A grant the host pins at startup; every private-key operation in the
 /// session must be performed by its subject and, when delegable, be granted.

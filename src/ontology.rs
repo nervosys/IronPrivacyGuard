@@ -1169,9 +1169,15 @@ pub fn operation(id: &str) -> Value {
         _ => vec![],
     };
     let p384: &[&str] = match *id {
-        "encrypt" | "decrypt" | "stream.encrypt" | "stream.decrypt" => {
-            &["ecdh-p384", "sha2-384", "aes-256-gcm", "ml-kem-768"]
-        }
+        "encrypt" | "decrypt" | "stream.encrypt" | "stream.decrypt" => &[
+            "ecdh-p384",
+            "sha2-384",
+            "aes-256-gcm",
+            "ml-kem-768",
+            "mlkem1024-p384",
+            "ml-kem-1024",
+            "hkdf-sha2-384",
+        ],
         "message.seal" | "message.open" => &[
             "ecdh-p384",
             "sha2-384",
@@ -1179,6 +1185,10 @@ pub fn operation(id: &str) -> Value {
             "ml-kem-768",
             "ecdsa-p384-sha384",
             "ml-dsa-65",
+            "mlkem1024-p384",
+            "ml-kem-1024",
+            "hkdf-sha2-384",
+            "ml-dsa-87",
         ],
         "key.public" => &[
             "ecdh-p384",
@@ -1186,15 +1196,27 @@ pub fn operation(id: &str) -> Value {
             "sha2-384",
             "ml-kem-768",
             "ml-dsa-65",
+            "mlkem1024-p384",
+            "ml-kem-1024",
+            "ml-dsa-87",
         ],
-        "key.generate" | "key.rewrap" => &["ml-kem-768", "ml-dsa-65"],
+        "key.generate" | "key.rewrap" => &[
+            "ml-kem-768",
+            "ml-dsa-65",
+            "mlkem1024-p384",
+            "ml-kem-1024",
+            "ecdsa-p384-sha384",
+            "ml-dsa-87",
+            "pbkdf2-hmac-sha2-512",
+            "aes-256-gcm",
+        ],
         "sign" | "verify" | "stream.sign" | "stream.verify" | "key.revoke" | "key.validity"
         | "revocation.verify" | "validity.verify" | "grant.issue" | "grant.verify"
         | "json.sign" | "json.verify" | "provenance.attest" | "provenance.verify"
         | "approval.sign" | "quorum.verify" | "audit.checkpoint" | "audit.verify"
         | "key.rotate" | "rotation.verify" | "trust.add" | "trust.revoke" | "trust.validity"
         | "trust.status" | "trust.evaluate" | "trust.compare" | "trust.merge" => {
-            &["ecdsa-p384-sha384", "sha2-384", "ml-dsa-65"]
+            &["ecdsa-p384-sha384", "sha2-384", "ml-dsa-65", "ml-dsa-87"]
         }
         _ => &[],
     };
@@ -1315,7 +1337,7 @@ pub fn discover() -> Value {
         "limits":{"request_bytes":crate::MAX_REQUEST_BYTES,"file_bytes":crate::MAX_FILE_BYTES,"plaintext_encryption_bytes":(crate::MAX_FILE_BYTES-4096)/2,"passphrase_bytes_min":16,"passphrase_bytes_max":4096,"trust_store_bytes":crate::trust::MAX_STORE_BYTES,"trust_identities":crate::trust::MAX_IDENTITIES,"pin_bytes_min":crate::provider::PIN_BYTES_MIN,"pin_bytes_max":crate::provider::PIN_BYTES_MAX,"key_label_bytes_max":crate::provider::LABEL_BYTES_MAX,"unix_seconds_max":crate::lifecycle::MAX_UNIX_TIME,"preflight_depth":crate::validation::MAX_DEPTH,"preflight_issues":crate::validation::MAX_ISSUES},
         "policy":{"mode":"explicit immutable snapshot", "operations":["encrypt","sign","verify"], "without_policy":"no revocation or expiry enforcement", "clock":"host Unix seconds; caller times are advisory only", "rollback_protection":"caller must retain the latest snapshot digest externally"},
         "schema_validation":{"static":"field shape, fixed versions and algorithms, fixed-length lowercase hex, time bounds and trust capacity", "runtime":"identity binding, certificate authentication, unique identities and cross-field ordering", "plan":"typed shape only; not full JSON Schema validation"},
-        "suites":{"identities":[crate::crypto::KEY_FORMAT,crate::crypto::HYBRID_KEY_FORMAT,crate::crypto::P384_KEY_FORMAT,crate::crypto::P384_MLDSA_KEY_FORMAT],"software_secret_keys":[crate::crypto::KEY_FORMAT,crate::crypto::HYBRID_KEY_FORMAT],"post_quantum":{"confidentiality":[crate::crypto::HYBRID_KEY_FORMAT],"signatures":[crate::crypto::HYBRID_KEY_FORMAT,crate::crypto::P384_MLDSA_KEY_FORMAT]},"hardware_keys":[crate::crypto::P384_KEY_FORMAT],"service_keys":[crate::crypto::P384_KEY_FORMAT,crate::crypto::P384_MLDSA_KEY_FORMAT],"substitution":"never; every artifact names its suite and mismatches fail"},
+        "suites":{"identities":[crate::crypto::KEY_FORMAT,crate::crypto::HYBRID_KEY_FORMAT,crate::crypto::P384_KEY_FORMAT,crate::crypto::P384_MLDSA_KEY_FORMAT,crate::crypto::MLKEM1024_P384_KEY_FORMAT],"default_identity":{"any":crate::crypto::HYBRID_KEY_FORMAT,"fips":crate::crypto::MLKEM1024_P384_KEY_FORMAT,"cnsa":crate::crypto::MLKEM1024_P384_KEY_FORMAT,"before_0_5":crate::crypto::KEY_FORMAT},"software_secret_keys":[crate::crypto::KEY_FORMAT,crate::crypto::HYBRID_KEY_FORMAT,crate::crypto::MLKEM1024_P384_KEY_FORMAT],"post_quantum":{"confidentiality":[crate::crypto::HYBRID_KEY_FORMAT,crate::crypto::MLKEM1024_P384_KEY_FORMAT],"signatures":[crate::crypto::HYBRID_KEY_FORMAT,crate::crypto::P384_MLDSA_KEY_FORMAT,crate::crypto::MLKEM1024_P384_KEY_FORMAT],"category_5":[crate::crypto::MLKEM1024_P384_KEY_FORMAT]},"cnsa_profile":{"policy":"--algorithm-policy cnsa","identities":[crate::crypto::MLKEM1024_P384_KEY_FORMAT],"algorithms":crate::crypto::MLKEM1024_P384_ALGORITHMS.iter().map(|(role, algorithm)|json!({"role":role,"algorithm":algorithm})).collect::<Vec<_>>(),"outside_cnsa_lists":[crate::crypto::MLKEM1024_P384_COMBINER],"note":"Built from CNSA 2.0 (CSA PP-26-4956 Table I) algorithms with P-384 from CNSA 1.0 (Table II), except the SHA3-256 combiner inside IronCrypto's MLKEM1024-P384. Not a validated module and not an NSA-approved configuration."},"hardware_keys":[crate::crypto::P384_KEY_FORMAT],"service_keys":[crate::crypto::P384_KEY_FORMAT,crate::crypto::P384_MLDSA_KEY_FORMAT],"substitution":"never; every artifact names its suite and mismatches fail"},
         "hardware":crate::provider::status(),
         "openpgp":{"feature":"openpgp-native","available":crate::openpgp::AVAILABLE,"implementation":crate::openpgp::IMPLEMENTATION,"native_profile":"Correspondent keys: RSA 2048-4096, ECDSA/ECDH P-256/P-384/P-521, Ed25519, Ed448, Curve25519, Curve448, X25519 and X448, in v4, v6 or LibrePGP v5 certificates; signature digests SHA-256/384/512 and SHA3-256/512 at least curve-sized; received messages AES-128/192/256 or decrypt-only legacy ciphers with SEIPDv1, or AES SEIPDv2 with EAX, OCB or GCM; DSA, ElGamal and weak RSA are reported but never used","key_format":crate::openpgp::KEY_FORMAT,"key_versions":[4,6],"generated_keys":["ed25519","p384"],"encryption":"AES-256: SEIPDv1 for v4 recipients, SEIPDv2/OCB for v6 recipients; mixed versions refused","decryption":"AES-128/192/256 SEIPDv1 or SEIPDv2 with EAX, OCB or GCM; decrypt-only IDEA, TripleDES, CAST5, Blowfish, Twofish and Camellia with SEIPDv1; ZIP, ZLIB or BZip2 compression","max_recipients":crate::openpgp::MAX_RECIPIENTS,"max_plaintext_bytes":crate::openpgp::MAX_PLAINTEXT_BYTES,"max_certificate_bytes":crate::openpgp::MAX_CERTIFICATE_BYTES,"max_certificate_signatures":crate::openpgp::MAX_CERTIFICATE_SIGNATURES,"trust_snapshots":"not applied; pin certificates by OpenPGP fingerprint"},
         "unsupported":["OpenPGP v3 keys and LibrePGP v5 secret keys","LibrePGP tag-20 OCB packets","encryption with legacy OpenPGP ciphers","OpenPGP secret-key import outside the supported two-key profile","OpenPGP web of trust and designated revokers","keyservers","web of trust","automatic revocation distribution","global policy enforcement","PKCS#11 or KMS key attestation","EK certificate revocation checking","attestation of ipg-cng-key-v1 keys","KMS key creation","AWS SSO token refresh","software P-384 secret keys","token PIN and object administration","RSA or post-quantum token keys","post-quantum PKCS#11 or TPM keys","post-quantum encryption with KMS keys (KMS has no ML-KEM)","FIPS validated mode","MCP HTTP transport","MCP tasks and active cancellation"],
@@ -1770,17 +1792,17 @@ pub fn export() -> Value {
         ),
         (
             "PublicKey",
-            "Independent encryption and signing public keys bound by a fingerprint: X25519 and Ed25519 (ipg-public-v1), ML-KEM-768 plus X25519 with Ed25519 plus ML-DSA-65 (ipg-public-hybrid-v1), P-384 ECDH and ECDSA (ipg-public-p384-v1), or P-384 ECDH with ECDSA P-384 plus ML-DSA-65 (ipg-public-p384-mldsa65-v1)",
+            "Independent encryption and signing public keys bound by a fingerprint: X25519 and Ed25519 (ipg-public-v1), ML-KEM-768 plus X25519 with Ed25519 plus ML-DSA-65 (ipg-public-hybrid-v1), P-384 ECDH and ECDSA (ipg-public-p384-v1), P-384 ECDH with ECDSA P-384 plus ML-DSA-65 (ipg-public-p384-mldsa65-v1), or MLKEM1024-P384 with ECDSA P-384 plus ML-DSA-87 (ipg-public-mlkem1024-p384-v1)",
             "public",
         ),
         (
             "SecretKey",
-            "Software identity seeds protected by Argon2id and ChaCha20-Poly1305: 64 bytes (ipg-secret-v1) or 160 bytes including the ML-KEM-768 and ML-DSA-65 seeds (ipg-secret-hybrid-v1)",
+            "Software identity seeds protected by Argon2id and ChaCha20-Poly1305: 64 bytes (ipg-secret-v1) or 160 bytes including the ML-KEM-768 and ML-DSA-65 seeds (ipg-secret-hybrid-v1); or by PBKDF2-HMAC-SHA-512 (600,000 iterations) and AES-256-GCM: 112 bytes of MLKEM1024-P384, ECDSA P-384 and ML-DSA-87 seeds (ipg-secret-mlkem1024-p384-v1)",
             "encrypted-secret",
         ),
         (
             "Fingerprint",
-            "Hash of a suite-specific domain-separated length-framed pair of public keys: SHA-256 (32 bytes) for ipg-public-v1, SHA-384 (48 bytes) for P-384, P-384 plus ML-DSA-65 and hybrid identities",
+            "Hash of a suite-specific domain-separated length-framed pair of public keys: SHA-256 (32 bytes) for ipg-public-v1, SHA-384 (48 bytes) for P-384, P-384 plus ML-DSA-65, hybrid and MLKEM1024-P384 identities",
             "public",
         ),
         (
@@ -1790,7 +1812,7 @@ pub fn export() -> Value {
         ),
         (
             "Signature",
-            "Detached Ed25519, low-s ECDSA P-384, composite Ed25519 plus ML-DSA-65, or composite ECDSA P-384 plus ML-DSA-65 signature over a framed signer fingerprint and content; both halves of a composite must verify",
+            "Detached Ed25519, low-s ECDSA P-384, composite Ed25519 plus ML-DSA-65, composite ECDSA P-384 plus ML-DSA-65, or ECDSA P-384 plus ML-DSA-87 signature over a framed signer fingerprint and content; both halves of a composite must verify",
             "public",
         ),
         (
@@ -2068,7 +2090,7 @@ pub fn export() -> Value {
         ),
         (
             "hybrid-post-quantum",
-            "Hybrid identities (key.generate identity ipg-public-hybrid-v1) receive envelopes keyed by HKDF over both an ML-KEM-768 and an X25519 shared secret, binding both ciphertexts, and sign with composite ed25519-mldsa65 signatures that verify only if both halves verify over the same framed message. Confidentiality and authenticity hold while either component of each pair is unbroken. Fingerprints use SHA-384; snapshot digests use SHA-256. Suites follow the identity; there is no negotiation, downgrade or stripping to Ed25519.",
+            "Hybrid identities (key.generate identity ipg-public-hybrid-v1) receive envelopes keyed by HKDF over both an ML-KEM-768 and an X25519 shared secret, binding both ciphertexts, and sign with composite ed25519-mldsa65 signatures that verify only if both halves verify over the same framed message. Confidentiality and authenticity hold while either component of each pair is unbroken. Fingerprints use SHA-384; snapshot digests use SHA-256. Suites follow the identity; there is no negotiation, downgrade or stripping to Ed25519. Category-5 identities (ipg-public-mlkem1024-p384-v1) use IronCrypto's MLKEM1024-P384 KEM, HKDF-SHA-384 over its shared secret and AES-256-GCM, and sign with ECDSA P-384 and ML-DSA-87 (ecdsa-p384-mldsa87), both of which must verify.",
         ),
         (
             "software-key-only",

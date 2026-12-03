@@ -97,13 +97,14 @@ impl Config {
                     }
                 }
                 "--algorithm-policy" => {
-                    config.host.fips = match pair[1].as_str() {
-                        "fips" => true,
-                        "any" => false,
+                    (config.host.fips, config.host.cnsa) = match pair[1].as_str() {
+                        "cnsa" => (true, true),
+                        "fips" => (true, false),
+                        "any" => (false, false),
                         _ => {
                             return Err(Error::new(
                                 "invalid_request",
-                                "Algorithm policy must be fips or any",
+                                "Algorithm policy must be cnsa, fips or any",
                             ));
                         }
                     }

@@ -218,7 +218,7 @@ def exercise(executable, fixture, directory):
         result = call("trust.evaluate", store=put(f"snapshot-{i}", item["snapshot"]), expected_digest=item["digest"], expected_fingerprint=fp, at_time=1800000000)
         assert result["eligibility"] == ("revoked" if item["snapshot"]["entries"][0]["revocation"] else "permitted")
     # Fresh IPG keys are also readable by the independent implementation.
-    generated = call("key.generate", output=output("generated"), passphrase_file=password)
+    generated = call("key.generate", output=output("generated"), passphrase_file=password, identity="ipg-public-v1")
     generated_secret = read("generated")
     generated_seeds = unlock(generated_secret, PASSWORD)
     assert identity(generated_seeds)["fingerprint"] == generated["fingerprint"]

@@ -20,6 +20,7 @@ any mismatch fails. IPG never infers a suite from lengths or substitutes one.
 | `ipg-public-v1` | X25519, Ed25519 | `x25519-hkdf-sha256-chacha20poly1305` | `ed25519` | `ipg-secret-v1` software file |
 | `ipg-public-hybrid-v1` | ML-KEM-768 + X25519, Ed25519 + ML-DSA-65 | `mlkem768-x25519-hkdf-sha256-chacha20poly1305` | `ed25519-mldsa65` | `ipg-secret-hybrid-v1` software file |
 | `ipg-public-p384-v1` | P-384 ECDH, P-384 ECDSA | `p384-x963kdf-sha384-aes256gcm` | `ecdsa-p384-sha384` | PKCS#11 token, via `ipg-pkcs11-key-v1` |
+| `ipg-public-mlkem1024-p384-v1` | MLKEM1024-P384, P-384 ECDSA + ML-DSA-87 | `mlkem1024-p384-hkdf-sha384-aes256gcm` | `ecdsa-p384-mldsa87` | `ipg-secret-mlkem1024-p384-v1` software file |
 
 The P-384 suite exists because hardware tokens and HSMs widely support NIST P-384
 with FIPS-approved mechanisms, while Curve25519 support in PKCS#11 is sparse. Its
@@ -120,6 +121,38 @@ identity; 160 seed bytes are protected (X25519 [0..32], Ed25519 [32..64], the FI
 ML-KEM-768 seed `d || z` [64..128] and the FIPS 204 ML-DSA-65 seed [128..160]); and
 the AAD domain is `IPG secret hybrid v1 argon2id-m65536-t3-p4`. Key generation runs
 ML-KEM and ML-DSA pairwise consistency checks before protecting the seed.
+
+## Category-5 hybrid: ipg-public-mlkem1024-p384-v1
+
+* `encryption_key` is an MLKEM1024-P384 encapsulation key (IronCrypto's
+  `ic_hpke::mlkem1024_p384`, draft-irtf-cfrg-concrete-hybrid-kems): the 1,568-byte
+  ML-KEM-1024 key, then a 97-byte uncompressed P-384 point (1,665 bytes). The
+  ML-KEM half must pass the FIPS 203 modulus check and the point must be on the
+  curve.
+* `signing_key` is a 97-byte uncompressed P-384 point, then a 2,592-byte ML-DSA-87
+  public key.
+* `fingerprint` = SHA-384(frame("IPG identity mlkem1024-p384 v1", [encryption,
+  signing])).
+* Envelopes use suite `mlkem1024-p384-hkdf-sha384-aes256gcm`. `ephemeral_key` is the
+  1,665-byte KEM ciphertext (ML-KEM-1024 ciphertext, then a P-384 point, which must
+  be on the curve). The KEM's 32-byte shared secret is its own combination of both
+  components, made inside IronCrypto with SHA3-256; IPG does not combine secrets.
+  The content key is HKDF-SHA-384(ikm = shared secret, salt = "IPG encryption
+  mlkem1024-p384 v1", info = envelope AAD), 32 bytes, used with AES-256-GCM and a
+  fresh 12-byte nonce.
+* Signatures use algorithm `ecdsa-p384-mldsa87`: a 96-byte low-s ECDSA P-384
+  (SHA-384) signature, then a 4,627-byte hedged ML-DSA-87 signature with FIPS 204
+  context `IPG ecdsa-p384-mldsa87 v1`, both over the same framed message. Both must
+  verify. This is the two-signature form; a successor format will use IronCrypto's
+  MLDSA87-ECDSA-P384 composite once it is released.
+* The software secret `ipg-secret-mlkem1024-p384-v1` has `kdf`
+  `pbkdf2-hmac-sha2-512-i600000`: PBKDF2-HMAC-SHA-512 with 600,000 iterations and
+  a 16-byte salt derives a 32-byte key, and AES-256-GCM seals 112 seed bytes (the
+  MLKEM1024-P384 seed [0..32], the ECDSA P-384 scalar [32..80] and the ML-DSA-87 seed
+  [80..112]) with a fresh 12-byte nonce. AAD domain: `IPG secret mlkem1024-p384 v1
+  pbkdf2-hmac-sha2-512-i600000`. Key generation redraws a P-384 scalar outside
+  [1, n) and runs the KEM and ML-DSA-87 pairwise consistency checks before
+  protecting the seeds.
 
 Passphrase bytes are not Unicode-normalized, decoded or trimmed. There is no
 plaintext private-key export. Copy the encrypted artifact for backup.

@@ -84,12 +84,29 @@ pub enum SoftwareIdentity {
     /// ML-KEM-768 with X25519 for post-quantum confidentiality, and Ed25519 signatures.
     #[serde(rename = "ipg-public-hybrid-v1")]
     Hybrid,
+    /// Category 5: MLKEM1024-P384 key establishment, HKDF-SHA-384 and AES-256-GCM,
+    /// with ECDSA P-384 and ML-DSA-87 signatures, both required.
+    #[serde(rename = "ipg-public-mlkem1024-p384-v1")]
+    MlKem1024P384,
 }
 impl SoftwareIdentity {
     pub fn suite(self) -> crypto::Suite {
         match self {
             Self::Classical => crypto::Suite::Curve25519,
             Self::Hybrid => crypto::Suite::Hybrid,
+            Self::MlKem1024P384 => crypto::Suite::MlKem1024P384,
+        }
+    }
+    /// The identity `key.generate` creates when none is named: the post-quantum
+    /// hybrid `ipg-public-hybrid-v1`, or under the FIPS policy or the CNSA profile,
+    /// which refuse its X25519 and Ed25519 halves, `ipg-public-mlkem1024-p384-v1`.
+    /// Before IPG 0.5 the default was the classical `ipg-public-v1`; existing
+    /// identities of every suite remain readable and usable.
+    pub fn default_for(host: &Host) -> Self {
+        if host.fips || host.cnsa {
+            Self::MlKem1024P384
+        } else {
+            Self::Hybrid
         }
     }
 }
@@ -121,7 +138,8 @@ pub enum Request {
     KeyGenerate {
         output: String,
         passphrase_file: String,
-        /// Identity suite; omitted means ipg-public-v1.
+        /// Identity suite; omitted means ipg-public-hybrid-v1, or
+        /// ipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         identity: Option<SoftwareIdentity>,
     },
@@ -1887,8 +1905,10 @@ pub fn schemas() -> Value {
 }
 
 pub fn execute(request: Request) -> Result<Outcome> {
+    let policy = std::env::var("IPG_ALGORITHM_POLICY").unwrap_or_default();
     let host = Host {
-        fips: std::env::var("IPG_ALGORITHM_POLICY").is_ok_and(|v| v == "fips"),
+        fips: policy == "fips" || policy == "cnsa",
+        cnsa: policy == "cnsa",
         ..Host::default()
     };
     execute_with(request, &host)
@@ -1900,6 +1920,24 @@ fn fips_refused(operation: &str) -> Option<&'static str> {
         Some("OpenPGP (legacy ciphers, Argon2/S2K, Curve25519 and SHA-1 MDC paths)")
     } else if operation.starts_with("backup.") {
         Some("Shamir backup shares (not a FIPS function)")
+    } else {
+        None
+    }
+}
+
+/// Operations the exclusive CNSA profile refuses beyond the FIPS policy: each
+/// would create, use or verify keys with no post-quantum part, or verify
+/// certificate chains whose algorithms the profile does not govern.
+fn cnsa_refused(operation: &str) -> Option<&'static str> {
+    if operation.starts_with("mls.") {
+        Some("MLS (no cipher suite has a post-quantum key exchange)")
+    } else if matches!(
+        operation,
+        "hardware.key.generate" | "hardware.key.bind" | "kms.key.bind" | "tpm.key.generate"
+    ) {
+        Some("hardware and managed-service identities (P-384 key establishment only)")
+    } else if operation.starts_with("tpm.att") {
+        Some("TPM attestation (RSA and ECDSA certificate chains outside the profile)")
     } else {
         None
     }
@@ -1926,7 +1964,17 @@ pub fn execute_with(request: Request, host: &Host) -> Result<Outcome> {
 fn execute_guarded(request: Request, host: &Host) -> Result<Outcome> {
     let _keys = KeyCallScope::begin();
     let _paths = files::PathScope::install(host.paths.clone());
-    let _fips = crypto::FipsScope::install(host.fips);
+    let _fips = crypto::FipsScope::install(host.fips || host.cnsa);
+    let _cnsa = crypto::CnsaScope::install(host.cnsa);
+    if host.cnsa
+        && let Some(what) =
+            fips_refused(request.operation()).or_else(|| cnsa_refused(request.operation()))
+    {
+        return Err(Error::new(
+            "policy_mismatch",
+            format!("The host allows only the CNSA hybrid profile; {what} is outside it"),
+        ));
+    }
     if host.fips
         && let Some(what) = fips_refused(request.operation())
     {
@@ -2091,7 +2139,9 @@ fn execute_guarded(request: Request, host: &Host) -> Result<Outcome> {
             identity,
         } => {
             host.permit(Custody::Software)?;
-            let suite = identity.map_or(crypto::Suite::Curve25519, SoftwareIdentity::suite);
+            let suite = identity
+                .unwrap_or_else(|| SoftwareIdentity::default_for(host))
+                .suite();
             let key = crypto::generate_identity(suite, &password(&passphrase_file)?)?;
             let fingerprint = key.public.fingerprint.clone();
             save(output, &key, "secret_key", Some(fingerprint))

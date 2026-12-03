@@ -157,8 +157,35 @@
     "@type": "ipg:CryptographicPrimitive",
     "label": "PBKDF2-HMAC-SHA-512",
     "role": "Password-based key derivation (SP 800-132)",
-    "ipg_usage": "Seal MLS group state and KeyPackage secrets under the FIPS algorithm policy, at 600,000 iterations with AES-256-GCM",
-    "limitations": ["Not memory-hard: weaker than Argon2id against GPU guessing, so passphrases must be long and random", "Used only under the FIPS algorithm policy"],
+    "ipg_usage": "Seal ipg-secret-mlkem1024-p384-v1 identities, and MLS group state and KeyPackage secrets under the FIPS algorithm policy, at 600,000 iterations with AES-256-GCM",
+    "limitations": ["Not memory-hard: weaker than Argon2id against GPU guessing, so passphrases must be long and random", "Used only for the category-5 identity and under the FIPS algorithm policy"],
     "sources": ["https://csrc.nist.gov/pubs/sp/800/132/final", "https://www.rfc-editor.org/rfc/rfc8018"]
+  },
+  {
+    "@id": "ic:mlkem1024-p384",
+    "@type": "ipg:CryptographicPrimitive",
+    "label": "MLKEM1024-P384",
+    "role": "Category-5 hybrid key encapsulation (ML-KEM-1024 with ECDH P-384)",
+    "ipg_usage": "Key establishment for ipg-public-mlkem1024-p384-v1 envelopes; its shared secret is expanded with HKDF-SHA-384 into an AES-256-GCM key",
+    "limitations": ["Defined by an Internet-Draft, not an RFC", "Its combiner is SHA3-256, which CSA PP-26-4956 Table I allows only for internal hardware", "Encapsulation only, not encryption or authentication"],
+    "sources": ["https://datatracker.ietf.org/doc/draft-irtf-cfrg-concrete-hybrid-kems/", "https://doi.org/10.6028/NIST.FIPS.203"]
+  },
+  {
+    "@id": "ic:ml-kem-1024",
+    "@type": "ipg:CryptographicPrimitive",
+    "label": "ML-KEM-1024",
+    "role": "Post-quantum key encapsulation, category 5",
+    "ipg_usage": "The post-quantum half of MLKEM1024-P384 in ipg-public-mlkem1024-p384-v1 identities; never used alone",
+    "limitations": ["Used only inside the MLKEM1024-P384 hybrid", "Encapsulation only, not encryption or authentication"],
+    "sources": ["https://doi.org/10.6028/NIST.FIPS.203"]
+  },
+  {
+    "@id": "ic:ml-dsa-87",
+    "@type": "ipg:CryptographicPrimitive",
+    "label": "ML-DSA-87",
+    "role": "Post-quantum digital signature, category 5",
+    "ipg_usage": "Second of the two required ecdsa-p384-mldsa87 signatures of ipg-public-mlkem1024-p384-v1 identities; hedged signing with a fixed IPG context string",
+    "limitations": ["Used only together with ECDSA P-384; both signatures must verify", "Large signatures (4627 bytes)"],
+    "sources": ["https://doi.org/10.6028/NIST.FIPS.204"]
   }
 ]

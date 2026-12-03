@@ -279,16 +279,60 @@
     {
       "@id": "ic:pbkdf2-hmac-sha2-512",
       "@type": "ipg:CryptographicPrimitive",
-      "ipg_usage": "Seal MLS group state and KeyPackage secrets under the FIPS algorithm policy, at 600,000 iterations with AES-256-GCM",
+      "ipg_usage": "Seal ipg-secret-mlkem1024-p384-v1 identities, and MLS group state and KeyPackage secrets under the FIPS algorithm policy, at 600,000 iterations with AES-256-GCM",
       "label": "PBKDF2-HMAC-SHA-512",
       "limitations": [
         "Not memory-hard: weaker than Argon2id against GPU guessing, so passphrases must be long and random",
-        "Used only under the FIPS algorithm policy"
+        "Used only for the category-5 identity and under the FIPS algorithm policy"
       ],
       "role": "Password-based key derivation (SP 800-132)",
       "sources": [
         "https://csrc.nist.gov/pubs/sp/800/132/final",
         "https://www.rfc-editor.org/rfc/rfc8018"
+      ]
+    },
+    {
+      "@id": "ic:mlkem1024-p384",
+      "@type": "ipg:CryptographicPrimitive",
+      "ipg_usage": "Key establishment for ipg-public-mlkem1024-p384-v1 envelopes; its shared secret is expanded with HKDF-SHA-384 into an AES-256-GCM key",
+      "label": "MLKEM1024-P384",
+      "limitations": [
+        "Defined by an Internet-Draft, not an RFC",
+        "Its combiner is SHA3-256, which CSA PP-26-4956 Table I allows only for internal hardware",
+        "Encapsulation only, not encryption or authentication"
+      ],
+      "role": "Category-5 hybrid key encapsulation (ML-KEM-1024 with ECDH P-384)",
+      "sources": [
+        "https://datatracker.ietf.org/doc/draft-irtf-cfrg-concrete-hybrid-kems/",
+        "https://doi.org/10.6028/NIST.FIPS.203"
+      ]
+    },
+    {
+      "@id": "ic:ml-kem-1024",
+      "@type": "ipg:CryptographicPrimitive",
+      "ipg_usage": "The post-quantum half of MLKEM1024-P384 in ipg-public-mlkem1024-p384-v1 identities; never used alone",
+      "label": "ML-KEM-1024",
+      "limitations": [
+        "Used only inside the MLKEM1024-P384 hybrid",
+        "Encapsulation only, not encryption or authentication"
+      ],
+      "role": "Post-quantum key encapsulation, category 5",
+      "sources": [
+        "https://doi.org/10.6028/NIST.FIPS.203"
+      ]
+    },
+    {
+      "@id": "ic:ml-dsa-87",
+      "@type": "ipg:CryptographicPrimitive",
+      "ipg_usage": "Second of the two required ecdsa-p384-mldsa87 signatures of ipg-public-mlkem1024-p384-v1 identities; hedged signing with a fixed IPG context string",
+      "label": "ML-DSA-87",
+      "limitations": [
+        "Used only together with ECDSA P-384; both signatures must verify",
+        "Large signatures (4627 bytes)"
+      ],
+      "role": "Post-quantum digital signature, category 5",
+      "sources": [
+        "https://doi.org/10.6028/NIST.FIPS.204"
       ]
     },
     {
@@ -1628,7 +1672,8 @@
         "ic:ed25519",
         "ic:ecdsa-p384-sha384",
         "ic:sha2-384",
-        "ic:ml-dsa-65"
+        "ic:ml-dsa-65",
+        "ic:ml-dsa-87"
       ],
       "conditional_effects": [],
       "constraints": [
@@ -1688,7 +1733,8 @@
         "ic:ed25519",
         "ic:ecdsa-p384-sha384",
         "ic:sha2-384",
-        "ic:ml-dsa-65"
+        "ic:ml-dsa-65",
+        "ic:ml-dsa-87"
       ],
       "conditional_effects": [],
       "constraints": [
@@ -1752,7 +1798,8 @@
         "ic:chacha20-poly1305",
         "ic:ecdsa-p384-sha384",
         "ic:sha2-384",
-        "ic:ml-dsa-65"
+        "ic:ml-dsa-65",
+        "ic:ml-dsa-87"
       ],
       "conditional_effects": [
         "load the host PKCS#11 module and log in to a token when key is a hardware reference",
@@ -1830,7 +1877,8 @@
         "ic:ed25519",
         "ic:ecdsa-p384-sha384",
         "ic:sha2-384",
-        "ic:ml-dsa-65"
+        "ic:ml-dsa-65",
+        "ic:ml-dsa-87"
       ],
       "conditional_effects": [],
       "constraints": [
@@ -1892,7 +1940,8 @@
         "ic:ed25519",
         "ic:ecdsa-p384-sha384",
         "ic:sha2-384",
-        "ic:ml-dsa-65"
+        "ic:ml-dsa-65",
+        "ic:ml-dsa-87"
       ],
       "conditional_effects": [],
       "constraints": [
@@ -1959,7 +2008,8 @@
         "ic:ed25519",
         "ic:ecdsa-p384-sha384",
         "ic:sha2-384",
-        "ic:ml-dsa-65"
+        "ic:ml-dsa-65",
+        "ic:ml-dsa-87"
       ],
       "conditional_effects": [],
       "constraints": [
@@ -2077,7 +2127,8 @@
         "ic:ed25519",
         "ic:ecdsa-p384-sha384",
         "ic:sha2-384",
-        "ic:ml-dsa-65"
+        "ic:ml-dsa-65",
+        "ic:ml-dsa-87"
       ],
       "conditional_effects": [],
       "constraints": [
@@ -2143,7 +2194,8 @@
         "ic:ed25519",
         "ic:ecdsa-p384-sha384",
         "ic:sha2-384",
-        "ic:ml-dsa-65"
+        "ic:ml-dsa-65",
+        "ic:ml-dsa-87"
       ],
       "conditional_effects": [],
       "constraints": [
@@ -2209,7 +2261,8 @@
         "ic:ed25519",
         "ic:ecdsa-p384-sha384",
         "ic:sha2-384",
-        "ic:ml-dsa-65"
+        "ic:ml-dsa-65",
+        "ic:ml-dsa-87"
       ],
       "conditional_effects": [],
       "constraints": [
@@ -2509,7 +2562,13 @@
         "ic:chacha20-poly1305",
         "ic:sha2-256",
         "ic:ml-kem-768",
-        "ic:ml-dsa-65"
+        "ic:ml-dsa-65",
+        "ic:mlkem1024-p384",
+        "ic:ml-kem-1024",
+        "ic:ecdsa-p384-sha384",
+        "ic:ml-dsa-87",
+        "ic:pbkdf2-hmac-sha2-512",
+        "ic:aes-256-gcm"
       ],
       "conditional_effects": [],
       "constraints": [
@@ -2577,7 +2636,10 @@
         "ic:ecdsa-p384-sha384",
         "ic:sha2-384",
         "ic:ml-kem-768",
-        "ic:ml-dsa-65"
+        "ic:ml-dsa-65",
+        "ic:mlkem1024-p384",
+        "ic:ml-kem-1024",
+        "ic:ml-dsa-87"
       ],
       "conditional_effects": [
         "load the host PKCS#11 module and log in to a token when key is a hardware reference",
@@ -2653,6 +2715,9 @@
         "ic:sha2-384",
         "ic:aes-256-gcm",
         "ic:ml-kem-768",
+        "ic:mlkem1024-p384",
+        "ic:ml-kem-1024",
+        "ic:hkdf-sha2-384",
         "ic:sha2-256",
         "ic:ed25519"
       ],
@@ -2728,7 +2793,13 @@
         "ic:chacha20-poly1305",
         "ic:sha2-256",
         "ic:ml-kem-768",
-        "ic:ml-dsa-65"
+        "ic:ml-dsa-65",
+        "ic:mlkem1024-p384",
+        "ic:ml-kem-1024",
+        "ic:ecdsa-p384-sha384",
+        "ic:ml-dsa-87",
+        "ic:pbkdf2-hmac-sha2-512",
+        "ic:aes-256-gcm"
       ],
       "conditional_effects": [],
       "constraints": [
@@ -2796,7 +2867,8 @@
         "ic:chacha20-poly1305",
         "ic:ecdsa-p384-sha384",
         "ic:sha2-384",
-        "ic:ml-dsa-65"
+        "ic:ml-dsa-65",
+        "ic:ml-dsa-87"
       ],
       "conditional_effects": [
         "load the host PKCS#11 module and log in to a token when key is a hardware reference",
@@ -2873,7 +2945,8 @@
         "ic:ed25519",
         "ic:ecdsa-p384-sha384",
         "ic:sha2-384",
-        "ic:ml-dsa-65"
+        "ic:ml-dsa-65",
+        "ic:ml-dsa-87"
       ],
       "conditional_effects": [],
       "constraints": [
@@ -2936,7 +3009,8 @@
         "ic:chacha20-poly1305",
         "ic:sha2-384",
         "ic:ecdsa-p384-sha384",
-        "ic:ml-dsa-65"
+        "ic:ml-dsa-65",
+        "ic:ml-dsa-87"
       ],
       "conditional_effects": [
         "load the host PKCS#11 module and log in to a token when key is a hardware reference",
@@ -3027,6 +3101,10 @@
         "ic:ml-kem-768",
         "ic:ecdsa-p384-sha384",
         "ic:ml-dsa-65",
+        "ic:mlkem1024-p384",
+        "ic:ml-kem-1024",
+        "ic:hkdf-sha2-384",
+        "ic:ml-dsa-87",
         "ic:sha2-256"
       ],
       "conditional_effects": [
@@ -3122,6 +3200,10 @@
         "ic:ml-kem-768",
         "ic:ecdsa-p384-sha384",
         "ic:ml-dsa-65",
+        "ic:mlkem1024-p384",
+        "ic:ml-kem-1024",
+        "ic:hkdf-sha2-384",
+        "ic:ml-dsa-87",
         "ic:sha2-256"
       ],
       "conditional_effects": [
@@ -3213,7 +3295,8 @@
         "ic:ed25519",
         "ic:sha2-384",
         "ic:ecdsa-p384-sha384",
-        "ic:ml-dsa-65"
+        "ic:ml-dsa-65",
+        "ic:ml-dsa-87"
       ],
       "conditional_effects": [],
       "constraints": [
@@ -3284,7 +3367,10 @@
         "ic:ecdh-p384",
         "ic:sha2-384",
         "ic:aes-256-gcm",
-        "ic:ml-kem-768"
+        "ic:ml-kem-768",
+        "ic:mlkem1024-p384",
+        "ic:ml-kem-1024",
+        "ic:hkdf-sha2-384"
       ],
       "conditional_effects": [
         "load the host PKCS#11 module and log in to a token when key is a hardware reference",
@@ -3362,6 +3448,7 @@
         "ic:ecdsa-p384-sha384",
         "ic:sha2-384",
         "ic:ml-dsa-65",
+        "ic:ml-dsa-87",
         "ic:sha2-256"
       ],
       "conditional_effects": [
@@ -3442,6 +3529,7 @@
         "ic:ecdsa-p384-sha384",
         "ic:sha2-384",
         "ic:ml-dsa-65",
+        "ic:ml-dsa-87",
         "ic:sha2-256"
       ],
       "conditional_effects": [
@@ -4270,7 +4358,8 @@
         "ic:chacha20-poly1305",
         "ic:ecdsa-p384-sha384",
         "ic:sha2-384",
-        "ic:ml-dsa-65"
+        "ic:ml-dsa-65",
+        "ic:ml-dsa-87"
       ],
       "conditional_effects": [
         "load the host PKCS#11 module and log in to a token when key is a hardware reference",
@@ -4346,7 +4435,8 @@
         "ic:ed25519",
         "ic:ecdsa-p384-sha384",
         "ic:sha2-384",
-        "ic:ml-dsa-65"
+        "ic:ml-dsa-65",
+        "ic:ml-dsa-87"
       ],
       "conditional_effects": [],
       "constraints": [
@@ -4583,7 +4673,8 @@
         "ic:chacha20-poly1305",
         "ic:sha2-384",
         "ic:ecdsa-p384-sha384",
-        "ic:ml-dsa-65"
+        "ic:ml-dsa-65",
+        "ic:ml-dsa-87"
       ],
       "conditional_effects": [
         "load the host PKCS#11 module and log in to a token when key is a hardware reference",
@@ -4658,7 +4749,8 @@
         "ic:ed25519",
         "ic:sha2-384",
         "ic:ecdsa-p384-sha384",
-        "ic:ml-dsa-65"
+        "ic:ml-dsa-65",
+        "ic:ml-dsa-87"
       ],
       "conditional_effects": [],
       "constraints": [
@@ -4725,6 +4817,7 @@
         "ic:sha2-384",
         "ic:ecdsa-p384-sha384",
         "ic:ml-dsa-65",
+        "ic:ml-dsa-87",
         "ic:sha2-256"
       ],
       "conditional_effects": [
@@ -4810,6 +4903,7 @@
         "ic:sha2-384",
         "ic:ecdsa-p384-sha384",
         "ic:ml-dsa-65",
+        "ic:ml-dsa-87",
         "ic:sha2-256"
       ],
       "conditional_effects": [
@@ -4945,6 +5039,7 @@
         "ic:sha2-384",
         "ic:ecdsa-p384-sha384",
         "ic:ml-dsa-65",
+        "ic:ml-dsa-87",
         "ic:sha2-256"
       ],
       "conditional_effects": [
@@ -5026,6 +5121,7 @@
         "ic:sha2-384",
         "ic:ecdsa-p384-sha384",
         "ic:ml-dsa-65",
+        "ic:ml-dsa-87",
         "ic:sha2-256"
       ],
       "conditional_effects": [
@@ -5101,6 +5197,7 @@
         "ic:sha2-384",
         "ic:ecdsa-p384-sha384",
         "ic:ml-dsa-65",
+        "ic:ml-dsa-87",
         "ic:sha2-256"
       ],
       "conditional_effects": [
@@ -5187,6 +5284,7 @@
         "ic:sha2-384",
         "ic:ecdsa-p384-sha384",
         "ic:ml-dsa-65",
+        "ic:ml-dsa-87",
         "ic:sha2-256"
       ],
       "conditional_effects": [
@@ -5799,6 +5897,9 @@
         "ic:ecdh-p384",
         "ic:aes-256-gcm",
         "ic:ml-kem-768",
+        "ic:mlkem1024-p384",
+        "ic:ml-kem-1024",
+        "ic:hkdf-sha2-384",
         "ic:sha2-256",
         "ic:ed25519"
       ],
@@ -5874,6 +5975,7 @@
         "ic:ecdsa-p384-sha384",
         "ic:sha2-384",
         "ic:ml-dsa-65",
+        "ic:ml-dsa-87",
         "ic:sha2-256"
       ],
       "conditional_effects": [
@@ -5955,6 +6057,7 @@
         "ic:ecdsa-p384-sha384",
         "ic:sha2-384",
         "ic:ml-dsa-65",
+        "ic:ml-dsa-87",
         "ic:sha2-256"
       ],
       "conditional_effects": [
@@ -6032,7 +6135,10 @@
         "ic:argon2id",
         "ic:ecdh-p384",
         "ic:aes-256-gcm",
-        "ic:ml-kem-768"
+        "ic:ml-kem-768",
+        "ic:mlkem1024-p384",
+        "ic:ml-kem-1024",
+        "ic:hkdf-sha2-384"
       ],
       "conditional_effects": [
         "load the host PKCS#11 module and log in to a token when key is a hardware reference",

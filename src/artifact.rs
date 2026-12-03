@@ -59,7 +59,8 @@ pub fn inspect(data: &[u8]) -> Result<Metadata> {
         "ipg-public-v1"
         | "ipg-public-p384-v1"
         | "ipg-public-hybrid-v1"
-        | "ipg-public-p384-mldsa65-v1" => {
+        | "ipg-public-p384-mldsa65-v1"
+        | "ipg-public-mlkem1024-p384-v1" => {
             let value: PublicKey = ipg_json::from_slice(data)?;
             value.validate()?;
             Some(value.fingerprint)
@@ -112,7 +113,7 @@ pub fn inspect(data: &[u8]) -> Result<Metadata> {
             value.validate()?;
             Some(value.public.fingerprint)
         }
-        "ipg-secret-v1" | "ipg-secret-hybrid-v1" => {
+        "ipg-secret-v1" | "ipg-secret-hybrid-v1" | "ipg-secret-mlkem1024-p384-v1" => {
             let value: SecretKey = ipg_json::from_slice(data)?;
             value.validate()?;
             Some(value.public.fingerprint)

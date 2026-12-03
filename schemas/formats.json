@@ -83,6 +83,22 @@
             }
           }
         }
+      },
+      {
+        "if": {
+          "properties": {
+            "algorithm": {
+              "const": "ecdsa-p384-mldsa87"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "signature": {
+              "pattern": "^[0-9a-f]{9446}$"
+            }
+          }
+        }
       }
     ],
     "properties": {
@@ -99,7 +115,8 @@
           "ed25519",
           "ecdsa-p384-sha384",
           "ed25519-mldsa65",
-          "ecdsa-p384-mldsa65"
+          "ecdsa-p384-mldsa65",
+          "ecdsa-p384-mldsa87"
         ],
         "type": "string"
       },
@@ -137,12 +154,12 @@
         "type": "string"
       },
       "signature": {
-        "maxLength": 6810,
+        "maxLength": 9446,
         "minLength": 128,
         "not": {
           "pattern": "[^0-9a-f]"
         },
-        "pattern": "^([0-9a-f]{128}|[0-9a-f]{192}|[0-9a-f]{6746}|[0-9a-f]{6810})$",
+        "pattern": "^([0-9a-f]{128}|[0-9a-f]{192}|[0-9a-f]{6746}|[0-9a-f]{6810}|[0-9a-f]{9446})$",
         "type": "string"
       },
       "signer": {
@@ -239,6 +256,22 @@
             }
           }
         }
+      },
+      {
+        "if": {
+          "properties": {
+            "algorithm": {
+              "const": "ecdsa-p384-mldsa87"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "signature": {
+              "pattern": "^[0-9a-f]{9446}$"
+            }
+          }
+        }
       }
     ],
     "properties": {
@@ -248,7 +281,8 @@
           "ed25519",
           "ecdsa-p384-sha384",
           "ed25519-mldsa65",
-          "ecdsa-p384-mldsa65"
+          "ecdsa-p384-mldsa65",
+          "ecdsa-p384-mldsa87"
         ],
         "type": "string"
       },
@@ -269,12 +303,12 @@
         "type": "string"
       },
       "signature": {
-        "maxLength": 6810,
+        "maxLength": 9446,
         "minLength": 128,
         "not": {
           "pattern": "[^0-9a-f]"
         },
-        "pattern": "^([0-9a-f]{128}|[0-9a-f]{192}|[0-9a-f]{6746}|[0-9a-f]{6810})$",
+        "pattern": "^([0-9a-f]{128}|[0-9a-f]{192}|[0-9a-f]{6746}|[0-9a-f]{6810}|[0-9a-f]{9446})$",
         "type": "string"
       },
       "signer": {
@@ -467,17 +501,39 @@
                 }
               }
             }
+          },
+          {
+            "if": {
+              "properties": {
+                "format": {
+                  "const": "ipg-public-mlkem1024-p384-v1"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "encryption_key": {
+                  "pattern": "^[0-9a-f]{3330}$"
+                },
+                "fingerprint": {
+                  "pattern": "^[0-9a-f]{96}$"
+                },
+                "signing_key": {
+                  "pattern": "^04[0-9a-f]{5376}$"
+                }
+              }
+            }
           }
         ],
         "properties": {
           "encryption_key": {
             "description": "Length and encoding follow the artifact suite; P-384 points must lie on the curve and ML-KEM keys must be canonical (checked at runtime).",
-            "maxLength": 4098,
+            "maxLength": 5378,
             "minLength": 64,
             "not": {
               "pattern": "[^0-9a-f]"
             },
-            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096})$",
+            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096}|[0-9a-f]{3330}|04[0-9a-f]{5376})$",
             "type": "string"
           },
           "fingerprint": {
@@ -495,18 +551,19 @@
               "ipg-public-v1",
               "ipg-public-p384-v1",
               "ipg-public-hybrid-v1",
-              "ipg-public-p384-mldsa65-v1"
+              "ipg-public-p384-mldsa65-v1",
+              "ipg-public-mlkem1024-p384-v1"
             ],
             "type": "string"
           },
           "signing_key": {
             "description": "Length and encoding follow the artifact suite; P-384 points must lie on the curve and ML-KEM keys must be canonical (checked at runtime).",
-            "maxLength": 4098,
+            "maxLength": 5378,
             "minLength": 64,
             "not": {
               "pattern": "[^0-9a-f]"
             },
-            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096})$",
+            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096}|[0-9a-f]{3330}|04[0-9a-f]{5376})$",
             "type": "string"
           }
         },
@@ -667,6 +724,22 @@
             }
           }
         }
+      },
+      {
+        "if": {
+          "properties": {
+            "suite": {
+              "const": "mlkem1024-p384-hkdf-sha384-aes256gcm"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "ephemeral_key": {
+              "pattern": "^[0-9a-f]{3330}$"
+            }
+          }
+        }
       }
     ],
     "properties": {
@@ -678,13 +751,13 @@
         "type": "string"
       },
       "ephemeral_key": {
-        "description": "Sender ephemeral public key in the envelope suite; hybrid envelopes prefix the ML-KEM-768 ciphertext.",
-        "maxLength": 2240,
+        "description": "Sender ephemeral public key in the envelope suite; hybrid envelopes prefix the ML-KEM-768 ciphertext, and MLKEM1024-P384 envelopes carry that KEM's ciphertext.",
+        "maxLength": 3330,
         "minLength": 64,
         "not": {
           "pattern": "[^0-9a-f]"
         },
-        "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2240})$",
+        "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2240}|[0-9a-f]{3330})$",
         "type": "string"
       },
       "format": {
@@ -711,7 +784,8 @@
         "enum": [
           "x25519-hkdf-sha256-chacha20poly1305",
           "p384-x963kdf-sha384-aes256gcm",
-          "mlkem768-x25519-hkdf-sha256-chacha20poly1305"
+          "mlkem768-x25519-hkdf-sha256-chacha20poly1305",
+          "mlkem1024-p384-hkdf-sha384-aes256gcm"
         ],
         "type": "string"
       },
@@ -802,6 +876,22 @@
                 }
               }
             }
+          },
+          {
+            "if": {
+              "properties": {
+                "algorithm": {
+                  "const": "ecdsa-p384-mldsa87"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "signature": {
+                  "pattern": "^[0-9a-f]{9446}$"
+                }
+              }
+            }
           }
         ],
         "description": "One signed delegation step from `issuer` to `subject`.",
@@ -812,7 +902,8 @@
               "ed25519",
               "ecdsa-p384-sha384",
               "ed25519-mldsa65",
-              "ecdsa-p384-mldsa65"
+              "ecdsa-p384-mldsa65",
+              "ecdsa-p384-mldsa87"
             ],
             "type": "string"
           },
@@ -893,12 +984,12 @@
             "uniqueItems": true
           },
           "signature": {
-            "maxLength": 6810,
+            "maxLength": 9446,
             "minLength": 128,
             "not": {
               "pattern": "[^0-9a-f]"
             },
-            "pattern": "^([0-9a-f]{128}|[0-9a-f]{192}|[0-9a-f]{6746}|[0-9a-f]{6810})$",
+            "pattern": "^([0-9a-f]{128}|[0-9a-f]{192}|[0-9a-f]{6746}|[0-9a-f]{6810}|[0-9a-f]{9446})$",
             "type": "string"
           },
           "subject": {
@@ -1009,17 +1100,39 @@
                 }
               }
             }
+          },
+          {
+            "if": {
+              "properties": {
+                "format": {
+                  "const": "ipg-public-mlkem1024-p384-v1"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "encryption_key": {
+                  "pattern": "^[0-9a-f]{3330}$"
+                },
+                "fingerprint": {
+                  "pattern": "^[0-9a-f]{96}$"
+                },
+                "signing_key": {
+                  "pattern": "^04[0-9a-f]{5376}$"
+                }
+              }
+            }
           }
         ],
         "properties": {
           "encryption_key": {
             "description": "Length and encoding follow the artifact suite; P-384 points must lie on the curve and ML-KEM keys must be canonical (checked at runtime).",
-            "maxLength": 4098,
+            "maxLength": 5378,
             "minLength": 64,
             "not": {
               "pattern": "[^0-9a-f]"
             },
-            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096})$",
+            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096}|[0-9a-f]{3330}|04[0-9a-f]{5376})$",
             "type": "string"
           },
           "fingerprint": {
@@ -1037,18 +1150,19 @@
               "ipg-public-v1",
               "ipg-public-p384-v1",
               "ipg-public-hybrid-v1",
-              "ipg-public-p384-mldsa65-v1"
+              "ipg-public-p384-mldsa65-v1",
+              "ipg-public-mlkem1024-p384-v1"
             ],
             "type": "string"
           },
           "signing_key": {
             "description": "Length and encoding follow the artifact suite; P-384 points must lie on the curve and ML-KEM keys must be canonical (checked at runtime).",
-            "maxLength": 4098,
+            "maxLength": 5378,
             "minLength": 64,
             "not": {
               "pattern": "[^0-9a-f]"
             },
-            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096})$",
+            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096}|[0-9a-f]{3330}|04[0-9a-f]{5376})$",
             "type": "string"
           }
         },
@@ -1178,17 +1292,39 @@
                 }
               }
             }
+          },
+          {
+            "if": {
+              "properties": {
+                "format": {
+                  "const": "ipg-public-mlkem1024-p384-v1"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "encryption_key": {
+                  "pattern": "^[0-9a-f]{3330}$"
+                },
+                "fingerprint": {
+                  "pattern": "^[0-9a-f]{96}$"
+                },
+                "signing_key": {
+                  "pattern": "^04[0-9a-f]{5376}$"
+                }
+              }
+            }
           }
         ],
         "properties": {
           "encryption_key": {
             "description": "Length and encoding follow the artifact suite; P-384 points must lie on the curve and ML-KEM keys must be canonical (checked at runtime).",
-            "maxLength": 4098,
+            "maxLength": 5378,
             "minLength": 64,
             "not": {
               "pattern": "[^0-9a-f]"
             },
-            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096})$",
+            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096}|[0-9a-f]{3330}|04[0-9a-f]{5376})$",
             "type": "string"
           },
           "fingerprint": {
@@ -1206,18 +1342,19 @@
               "ipg-public-v1",
               "ipg-public-p384-v1",
               "ipg-public-hybrid-v1",
-              "ipg-public-p384-mldsa65-v1"
+              "ipg-public-p384-mldsa65-v1",
+              "ipg-public-mlkem1024-p384-v1"
             ],
             "type": "string"
           },
           "signing_key": {
             "description": "Length and encoding follow the artifact suite; P-384 points must lie on the curve and ML-KEM keys must be canonical (checked at runtime).",
-            "maxLength": 4098,
+            "maxLength": 5378,
             "minLength": 64,
             "not": {
               "pattern": "[^0-9a-f]"
             },
-            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096})$",
+            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096}|[0-9a-f]{3330}|04[0-9a-f]{5376})$",
             "type": "string"
           }
         },
@@ -1372,6 +1509,22 @@
             }
           }
         }
+      },
+      {
+        "if": {
+          "properties": {
+            "algorithm": {
+              "const": "ecdsa-p384-mldsa87"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "signature": {
+              "pattern": "^[0-9a-f]{9446}$"
+            }
+          }
+        }
       }
     ],
     "properties": {
@@ -1381,7 +1534,8 @@
           "ed25519",
           "ecdsa-p384-sha384",
           "ed25519-mldsa65",
-          "ecdsa-p384-mldsa65"
+          "ecdsa-p384-mldsa65",
+          "ecdsa-p384-mldsa87"
         ],
         "type": "string"
       },
@@ -1405,12 +1559,12 @@
         "type": "string"
       },
       "signature": {
-        "maxLength": 6810,
+        "maxLength": 9446,
         "minLength": 128,
         "not": {
           "pattern": "[^0-9a-f]"
         },
-        "pattern": "^([0-9a-f]{128}|[0-9a-f]{192}|[0-9a-f]{6746}|[0-9a-f]{6810})$",
+        "pattern": "^([0-9a-f]{128}|[0-9a-f]{192}|[0-9a-f]{6746}|[0-9a-f]{6810}|[0-9a-f]{9446})$",
         "type": "string"
       },
       "signer": {
@@ -1528,17 +1682,39 @@
                 }
               }
             }
+          },
+          {
+            "if": {
+              "properties": {
+                "format": {
+                  "const": "ipg-public-mlkem1024-p384-v1"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "encryption_key": {
+                  "pattern": "^[0-9a-f]{3330}$"
+                },
+                "fingerprint": {
+                  "pattern": "^[0-9a-f]{96}$"
+                },
+                "signing_key": {
+                  "pattern": "^04[0-9a-f]{5376}$"
+                }
+              }
+            }
           }
         ],
         "properties": {
           "encryption_key": {
             "description": "Length and encoding follow the artifact suite; P-384 points must lie on the curve and ML-KEM keys must be canonical (checked at runtime).",
-            "maxLength": 4098,
+            "maxLength": 5378,
             "minLength": 64,
             "not": {
               "pattern": "[^0-9a-f]"
             },
-            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096})$",
+            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096}|[0-9a-f]{3330}|04[0-9a-f]{5376})$",
             "type": "string"
           },
           "fingerprint": {
@@ -1556,18 +1732,19 @@
               "ipg-public-v1",
               "ipg-public-p384-v1",
               "ipg-public-hybrid-v1",
-              "ipg-public-p384-mldsa65-v1"
+              "ipg-public-p384-mldsa65-v1",
+              "ipg-public-mlkem1024-p384-v1"
             ],
             "type": "string"
           },
           "signing_key": {
             "description": "Length and encoding follow the artifact suite; P-384 points must lie on the curve and ML-KEM keys must be canonical (checked at runtime).",
-            "maxLength": 4098,
+            "maxLength": 5378,
             "minLength": 64,
             "not": {
               "pattern": "[^0-9a-f]"
             },
-            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096})$",
+            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096}|[0-9a-f]{3330}|04[0-9a-f]{5376})$",
             "type": "string"
           }
         },
@@ -1769,6 +1946,22 @@
                 }
               }
             }
+          },
+          {
+            "if": {
+              "properties": {
+                "suite": {
+                  "const": "mlkem1024-p384-hkdf-sha384-aes256gcm"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "ephemeral_key": {
+                  "pattern": "^[0-9a-f]{3330}$"
+                }
+              }
+            }
           }
         ],
         "properties": {
@@ -1780,13 +1973,13 @@
             "type": "string"
           },
           "ephemeral_key": {
-            "description": "Sender ephemeral public key in the envelope suite; hybrid envelopes prefix the ML-KEM-768 ciphertext.",
-            "maxLength": 2240,
+            "description": "Sender ephemeral public key in the envelope suite; hybrid envelopes prefix the ML-KEM-768 ciphertext, and MLKEM1024-P384 envelopes carry that KEM's ciphertext.",
+            "maxLength": 3330,
             "minLength": 64,
             "not": {
               "pattern": "[^0-9a-f]"
             },
-            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2240})$",
+            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2240}|[0-9a-f]{3330})$",
             "type": "string"
           },
           "format": {
@@ -1813,7 +2006,8 @@
             "enum": [
               "x25519-hkdf-sha256-chacha20poly1305",
               "p384-x963kdf-sha384-aes256gcm",
-              "mlkem768-x25519-hkdf-sha256-chacha20poly1305"
+              "mlkem768-x25519-hkdf-sha256-chacha20poly1305",
+              "mlkem1024-p384-hkdf-sha384-aes256gcm"
             ],
             "type": "string"
           },
@@ -2098,7 +2292,10 @@
         "type": "string"
       },
       "kdf": {
-        "const": "argon2id-m65536-t3-p4",
+        "enum": [
+          "argon2id-m65536-t3-p4",
+          "pbkdf2-hmac-sha2-512-i600000"
+        ],
         "type": "string"
       },
       "nonce": {
@@ -2233,17 +2430,39 @@
             }
           }
         }
+      },
+      {
+        "if": {
+          "properties": {
+            "format": {
+              "const": "ipg-public-mlkem1024-p384-v1"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "encryption_key": {
+              "pattern": "^[0-9a-f]{3330}$"
+            },
+            "fingerprint": {
+              "pattern": "^[0-9a-f]{96}$"
+            },
+            "signing_key": {
+              "pattern": "^04[0-9a-f]{5376}$"
+            }
+          }
+        }
       }
     ],
     "properties": {
       "encryption_key": {
         "description": "Length and encoding follow the artifact suite; P-384 points must lie on the curve and ML-KEM keys must be canonical (checked at runtime).",
-        "maxLength": 4098,
+        "maxLength": 5378,
         "minLength": 64,
         "not": {
           "pattern": "[^0-9a-f]"
         },
-        "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096})$",
+        "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096}|[0-9a-f]{3330}|04[0-9a-f]{5376})$",
         "type": "string"
       },
       "fingerprint": {
@@ -2261,18 +2480,19 @@
           "ipg-public-v1",
           "ipg-public-p384-v1",
           "ipg-public-hybrid-v1",
-          "ipg-public-p384-mldsa65-v1"
+          "ipg-public-p384-mldsa65-v1",
+          "ipg-public-mlkem1024-p384-v1"
         ],
         "type": "string"
       },
       "signing_key": {
         "description": "Length and encoding follow the artifact suite; P-384 points must lie on the curve and ML-KEM keys must be canonical (checked at runtime).",
-        "maxLength": 4098,
+        "maxLength": 5378,
         "minLength": 64,
         "not": {
           "pattern": "[^0-9a-f]"
         },
-        "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096})$",
+        "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096}|[0-9a-f]{3330}|04[0-9a-f]{5376})$",
         "type": "string"
       }
     },
@@ -2362,6 +2582,22 @@
             }
           }
         }
+      },
+      {
+        "if": {
+          "properties": {
+            "algorithm": {
+              "const": "ecdsa-p384-mldsa87"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "signature": {
+              "pattern": "^[0-9a-f]{9446}$"
+            }
+          }
+        }
       }
     ],
     "properties": {
@@ -2371,7 +2607,8 @@
           "ed25519",
           "ecdsa-p384-sha384",
           "ed25519-mldsa65",
-          "ecdsa-p384-mldsa65"
+          "ecdsa-p384-mldsa65",
+          "ecdsa-p384-mldsa87"
         ],
         "type": "string"
       },
@@ -2397,12 +2634,12 @@
         "type": "string"
       },
       "signature": {
-        "maxLength": 6810,
+        "maxLength": 9446,
         "minLength": 128,
         "not": {
           "pattern": "[^0-9a-f]"
         },
-        "pattern": "^([0-9a-f]{128}|[0-9a-f]{192}|[0-9a-f]{6746}|[0-9a-f]{6810})$",
+        "pattern": "^([0-9a-f]{128}|[0-9a-f]{192}|[0-9a-f]{6746}|[0-9a-f]{6810}|[0-9a-f]{9446})$",
         "type": "string"
       }
     },
@@ -2509,17 +2746,39 @@
                 }
               }
             }
+          },
+          {
+            "if": {
+              "properties": {
+                "format": {
+                  "const": "ipg-public-mlkem1024-p384-v1"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "encryption_key": {
+                  "pattern": "^[0-9a-f]{3330}$"
+                },
+                "fingerprint": {
+                  "pattern": "^[0-9a-f]{96}$"
+                },
+                "signing_key": {
+                  "pattern": "^04[0-9a-f]{5376}$"
+                }
+              }
+            }
           }
         ],
         "properties": {
           "encryption_key": {
             "description": "Length and encoding follow the artifact suite; P-384 points must lie on the curve and ML-KEM keys must be canonical (checked at runtime).",
-            "maxLength": 4098,
+            "maxLength": 5378,
             "minLength": 64,
             "not": {
               "pattern": "[^0-9a-f]"
             },
-            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096})$",
+            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096}|[0-9a-f]{3330}|04[0-9a-f]{5376})$",
             "type": "string"
           },
           "fingerprint": {
@@ -2537,18 +2796,19 @@
               "ipg-public-v1",
               "ipg-public-p384-v1",
               "ipg-public-hybrid-v1",
-              "ipg-public-p384-mldsa65-v1"
+              "ipg-public-p384-mldsa65-v1",
+              "ipg-public-mlkem1024-p384-v1"
             ],
             "type": "string"
           },
           "signing_key": {
             "description": "Length and encoding follow the artifact suite; P-384 points must lie on the curve and ML-KEM keys must be canonical (checked at runtime).",
-            "maxLength": 4098,
+            "maxLength": 5378,
             "minLength": 64,
             "not": {
               "pattern": "[^0-9a-f]"
             },
-            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096})$",
+            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096}|[0-9a-f]{3330}|04[0-9a-f]{5376})$",
             "type": "string"
           }
         },
@@ -2592,17 +2852,18 @@
           "ed25519",
           "ecdsa-p384-sha384",
           "ed25519-mldsa65",
-          "ecdsa-p384-mldsa65"
+          "ecdsa-p384-mldsa65",
+          "ecdsa-p384-mldsa87"
         ],
         "type": "string"
       },
       "next_signature": {
-        "maxLength": 6810,
+        "maxLength": 9446,
         "minLength": 128,
         "not": {
           "pattern": "[^0-9a-f]"
         },
-        "pattern": "^([0-9a-f]{128}|[0-9a-f]{192}|[0-9a-f]{6746}|[0-9a-f]{6810})$",
+        "pattern": "^([0-9a-f]{128}|[0-9a-f]{192}|[0-9a-f]{6746}|[0-9a-f]{6810}|[0-9a-f]{9446})$",
         "type": "string"
       },
       "previous": {
@@ -2621,17 +2882,18 @@
           "ed25519",
           "ecdsa-p384-sha384",
           "ed25519-mldsa65",
-          "ecdsa-p384-mldsa65"
+          "ecdsa-p384-mldsa65",
+          "ecdsa-p384-mldsa87"
         ],
         "type": "string"
       },
       "previous_signature": {
-        "maxLength": 6810,
+        "maxLength": 9446,
         "minLength": 128,
         "not": {
           "pattern": "[^0-9a-f]"
         },
-        "pattern": "^([0-9a-f]{128}|[0-9a-f]{192}|[0-9a-f]{6746}|[0-9a-f]{6810})$",
+        "pattern": "^([0-9a-f]{128}|[0-9a-f]{192}|[0-9a-f]{6746}|[0-9a-f]{6810}|[0-9a-f]{9446})$",
         "type": "string"
       },
       "reason": {
@@ -2675,6 +2937,9 @@
             "ciphertext": {
               "pattern": "^[0-9a-f]{128}$"
             },
+            "kdf": {
+              "const": "argon2id-m65536-t3-p4"
+            },
             "public": {
               "properties": {
                 "format": {
@@ -2698,10 +2963,39 @@
             "ciphertext": {
               "pattern": "^[0-9a-f]{320}$"
             },
+            "kdf": {
+              "const": "argon2id-m65536-t3-p4"
+            },
             "public": {
               "properties": {
                 "format": {
                   "const": "ipg-public-hybrid-v1"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "format": {
+              "const": "ipg-secret-mlkem1024-p384-v1"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "ciphertext": {
+              "pattern": "^[0-9a-f]{224}$"
+            },
+            "kdf": {
+              "const": "pbkdf2-hmac-sha2-512-i600000"
+            },
+            "public": {
+              "properties": {
+                "format": {
+                  "const": "ipg-public-mlkem1024-p384-v1"
                 }
               }
             }
@@ -2716,18 +3010,22 @@
         "not": {
           "pattern": "[^0-9a-f]"
         },
-        "pattern": "^([0-9a-f]{128}|[0-9a-f]{320})$",
+        "pattern": "^([0-9a-f]{128}|[0-9a-f]{320}|[0-9a-f]{224})$",
         "type": "string"
       },
       "format": {
         "enum": [
           "ipg-secret-v1",
-          "ipg-secret-hybrid-v1"
+          "ipg-secret-hybrid-v1",
+          "ipg-secret-mlkem1024-p384-v1"
         ],
         "type": "string"
       },
       "kdf": {
-        "const": "argon2id-m65536-t3-p4",
+        "enum": [
+          "argon2id-m65536-t3-p4",
+          "pbkdf2-hmac-sha2-512-i600000"
+        ],
         "type": "string"
       },
       "nonce": {
@@ -2801,6 +3099,43 @@
                   "pattern": "[^0-9a-f]"
                 },
                 "pattern": "^[0-9a-f]{3968}$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "format",
+              "encryption_key",
+              "signing_key",
+              "fingerprint"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "encryption_key": {
+                "not": {
+                  "pattern": "[^0-9a-f]"
+                },
+                "pattern": "^[0-9a-f]{3330}$",
+                "type": "string"
+              },
+              "fingerprint": {
+                "not": {
+                  "pattern": "[^0-9a-f]"
+                },
+                "pattern": "^[0-9a-f]{96}$",
+                "type": "string"
+              },
+              "format": {
+                "const": "ipg-public-mlkem1024-p384-v1",
+                "type": "string"
+              },
+              "signing_key": {
+                "not": {
+                  "pattern": "[^0-9a-f]"
+                },
+                "pattern": "^04[0-9a-f]{5376}$",
                 "type": "string"
               }
             },
@@ -2978,6 +3313,22 @@
             }
           }
         }
+      },
+      {
+        "if": {
+          "properties": {
+            "algorithm": {
+              "const": "ecdsa-p384-mldsa87"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "signature": {
+              "pattern": "^[0-9a-f]{9446}$"
+            }
+          }
+        }
       }
     ],
     "properties": {
@@ -2987,7 +3338,8 @@
           "ed25519",
           "ecdsa-p384-sha384",
           "ed25519-mldsa65",
-          "ecdsa-p384-mldsa65"
+          "ecdsa-p384-mldsa65",
+          "ecdsa-p384-mldsa87"
         ],
         "type": "string"
       },
@@ -2996,12 +3348,12 @@
         "type": "string"
       },
       "signature": {
-        "maxLength": 6810,
+        "maxLength": 9446,
         "minLength": 128,
         "not": {
           "pattern": "[^0-9a-f]"
         },
-        "pattern": "^([0-9a-f]{128}|[0-9a-f]{192}|[0-9a-f]{6746}|[0-9a-f]{6810})$",
+        "pattern": "^([0-9a-f]{128}|[0-9a-f]{192}|[0-9a-f]{6746}|[0-9a-f]{6810}|[0-9a-f]{9446})$",
         "type": "string"
       },
       "signer": {
@@ -3083,6 +3435,22 @@
                 }
               }
             }
+          },
+          {
+            "if": {
+              "properties": {
+                "suite": {
+                  "const": "mlkem1024-p384-hkdf-sha384-aes256gcm"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "ephemeral_key": {
+                  "pattern": "^[0-9a-f]{3330}$"
+                }
+              }
+            }
           }
         ],
         "properties": {
@@ -3094,13 +3462,13 @@
             "type": "string"
           },
           "ephemeral_key": {
-            "description": "Sender ephemeral public key in the envelope suite; hybrid envelopes prefix the ML-KEM-768 ciphertext.",
-            "maxLength": 2240,
+            "description": "Sender ephemeral public key in the envelope suite; hybrid envelopes prefix the ML-KEM-768 ciphertext, and MLKEM1024-P384 envelopes carry that KEM's ciphertext.",
+            "maxLength": 3330,
             "minLength": 64,
             "not": {
               "pattern": "[^0-9a-f]"
             },
-            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2240})$",
+            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2240}|[0-9a-f]{3330})$",
             "type": "string"
           },
           "format": {
@@ -3127,7 +3495,8 @@
             "enum": [
               "x25519-hkdf-sha256-chacha20poly1305",
               "p384-x963kdf-sha384-aes256gcm",
-              "mlkem768-x25519-hkdf-sha256-chacha20poly1305"
+              "mlkem768-x25519-hkdf-sha256-chacha20poly1305",
+              "mlkem1024-p384-hkdf-sha384-aes256gcm"
             ],
             "type": "string"
           },
@@ -3266,6 +3635,22 @@
             }
           }
         }
+      },
+      {
+        "if": {
+          "properties": {
+            "algorithm": {
+              "const": "ecdsa-p384-mldsa87"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "signature": {
+              "pattern": "^[0-9a-f]{9446}$"
+            }
+          }
+        }
       }
     ],
     "properties": {
@@ -3275,7 +3660,8 @@
           "ed25519",
           "ecdsa-p384-sha384",
           "ed25519-mldsa65",
-          "ecdsa-p384-mldsa65"
+          "ecdsa-p384-mldsa65",
+          "ecdsa-p384-mldsa87"
         ],
         "type": "string"
       },
@@ -3299,12 +3685,12 @@
         "type": "string"
       },
       "signature": {
-        "maxLength": 6810,
+        "maxLength": 9446,
         "minLength": 128,
         "not": {
           "pattern": "[^0-9a-f]"
         },
-        "pattern": "^([0-9a-f]{128}|[0-9a-f]{192}|[0-9a-f]{6746}|[0-9a-f]{6810})$",
+        "pattern": "^([0-9a-f]{128}|[0-9a-f]{192}|[0-9a-f]{6746}|[0-9a-f]{6810}|[0-9a-f]{9446})$",
         "type": "string"
       },
       "signer": {
@@ -3564,17 +3950,39 @@
                 }
               }
             }
+          },
+          {
+            "if": {
+              "properties": {
+                "format": {
+                  "const": "ipg-public-mlkem1024-p384-v1"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "encryption_key": {
+                  "pattern": "^[0-9a-f]{3330}$"
+                },
+                "fingerprint": {
+                  "pattern": "^[0-9a-f]{96}$"
+                },
+                "signing_key": {
+                  "pattern": "^04[0-9a-f]{5376}$"
+                }
+              }
+            }
           }
         ],
         "properties": {
           "encryption_key": {
             "description": "Length and encoding follow the artifact suite; P-384 points must lie on the curve and ML-KEM keys must be canonical (checked at runtime).",
-            "maxLength": 4098,
+            "maxLength": 5378,
             "minLength": 64,
             "not": {
               "pattern": "[^0-9a-f]"
             },
-            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096})$",
+            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096}|[0-9a-f]{3330}|04[0-9a-f]{5376})$",
             "type": "string"
           },
           "fingerprint": {
@@ -3592,18 +4000,19 @@
               "ipg-public-v1",
               "ipg-public-p384-v1",
               "ipg-public-hybrid-v1",
-              "ipg-public-p384-mldsa65-v1"
+              "ipg-public-p384-mldsa65-v1",
+              "ipg-public-mlkem1024-p384-v1"
             ],
             "type": "string"
           },
           "signing_key": {
             "description": "Length and encoding follow the artifact suite; P-384 points must lie on the curve and ML-KEM keys must be canonical (checked at runtime).",
-            "maxLength": 4098,
+            "maxLength": 5378,
             "minLength": 64,
             "not": {
               "pattern": "[^0-9a-f]"
             },
-            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096})$",
+            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096}|[0-9a-f]{3330}|04[0-9a-f]{5376})$",
             "type": "string"
           }
         },
@@ -3782,17 +4191,39 @@
                 }
               }
             }
+          },
+          {
+            "if": {
+              "properties": {
+                "format": {
+                  "const": "ipg-public-mlkem1024-p384-v1"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "encryption_key": {
+                  "pattern": "^[0-9a-f]{3330}$"
+                },
+                "fingerprint": {
+                  "pattern": "^[0-9a-f]{96}$"
+                },
+                "signing_key": {
+                  "pattern": "^04[0-9a-f]{5376}$"
+                }
+              }
+            }
           }
         ],
         "properties": {
           "encryption_key": {
             "description": "Length and encoding follow the artifact suite; P-384 points must lie on the curve and ML-KEM keys must be canonical (checked at runtime).",
-            "maxLength": 4098,
+            "maxLength": 5378,
             "minLength": 64,
             "not": {
               "pattern": "[^0-9a-f]"
             },
-            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096})$",
+            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096}|[0-9a-f]{3330}|04[0-9a-f]{5376})$",
             "type": "string"
           },
           "fingerprint": {
@@ -3810,18 +4241,19 @@
               "ipg-public-v1",
               "ipg-public-p384-v1",
               "ipg-public-hybrid-v1",
-              "ipg-public-p384-mldsa65-v1"
+              "ipg-public-p384-mldsa65-v1",
+              "ipg-public-mlkem1024-p384-v1"
             ],
             "type": "string"
           },
           "signing_key": {
             "description": "Length and encoding follow the artifact suite; P-384 points must lie on the curve and ML-KEM keys must be canonical (checked at runtime).",
-            "maxLength": 4098,
+            "maxLength": 5378,
             "minLength": 64,
             "not": {
               "pattern": "[^0-9a-f]"
             },
-            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096})$",
+            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096}|[0-9a-f]{3330}|04[0-9a-f]{5376})$",
             "type": "string"
           }
         },
@@ -4045,17 +4477,39 @@
                 }
               }
             }
+          },
+          {
+            "if": {
+              "properties": {
+                "format": {
+                  "const": "ipg-public-mlkem1024-p384-v1"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "encryption_key": {
+                  "pattern": "^[0-9a-f]{3330}$"
+                },
+                "fingerprint": {
+                  "pattern": "^[0-9a-f]{96}$"
+                },
+                "signing_key": {
+                  "pattern": "^04[0-9a-f]{5376}$"
+                }
+              }
+            }
           }
         ],
         "properties": {
           "encryption_key": {
             "description": "Length and encoding follow the artifact suite; P-384 points must lie on the curve and ML-KEM keys must be canonical (checked at runtime).",
-            "maxLength": 4098,
+            "maxLength": 5378,
             "minLength": 64,
             "not": {
               "pattern": "[^0-9a-f]"
             },
-            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096})$",
+            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096}|[0-9a-f]{3330}|04[0-9a-f]{5376})$",
             "type": "string"
           },
           "fingerprint": {
@@ -4073,18 +4527,19 @@
               "ipg-public-v1",
               "ipg-public-p384-v1",
               "ipg-public-hybrid-v1",
-              "ipg-public-p384-mldsa65-v1"
+              "ipg-public-p384-mldsa65-v1",
+              "ipg-public-mlkem1024-p384-v1"
             ],
             "type": "string"
           },
           "signing_key": {
             "description": "Length and encoding follow the artifact suite; P-384 points must lie on the curve and ML-KEM keys must be canonical (checked at runtime).",
-            "maxLength": 4098,
+            "maxLength": 5378,
             "minLength": 64,
             "not": {
               "pattern": "[^0-9a-f]"
             },
-            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096})$",
+            "pattern": "^([0-9a-f]{64}|04[0-9a-f]{192}|[0-9a-f]{2432}|[0-9a-f]{3968}|04[0-9a-f]{4096}|[0-9a-f]{3330}|04[0-9a-f]{5376})$",
             "type": "string"
           }
         },
@@ -4162,6 +4617,22 @@
                 }
               }
             }
+          },
+          {
+            "if": {
+              "properties": {
+                "algorithm": {
+                  "const": "ecdsa-p384-mldsa87"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "signature": {
+                  "pattern": "^[0-9a-f]{9446}$"
+                }
+              }
+            }
           }
         ],
         "properties": {
@@ -4171,7 +4642,8 @@
               "ed25519",
               "ecdsa-p384-sha384",
               "ed25519-mldsa65",
-              "ecdsa-p384-mldsa65"
+              "ecdsa-p384-mldsa65",
+              "ecdsa-p384-mldsa87"
             ],
             "type": "string"
           },
@@ -4197,12 +4669,12 @@
             "type": "string"
           },
           "signature": {
-            "maxLength": 6810,
+            "maxLength": 9446,
             "minLength": 128,
             "not": {
               "pattern": "[^0-9a-f]"
             },
-            "pattern": "^([0-9a-f]{128}|[0-9a-f]{192}|[0-9a-f]{6746}|[0-9a-f]{6810})$",
+            "pattern": "^([0-9a-f]{128}|[0-9a-f]{192}|[0-9a-f]{6746}|[0-9a-f]{6810}|[0-9a-f]{9446})$",
             "type": "string"
           }
         },
@@ -4322,6 +4794,22 @@
                 }
               }
             }
+          },
+          {
+            "if": {
+              "properties": {
+                "algorithm": {
+                  "const": "ecdsa-p384-mldsa87"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "signature": {
+                  "pattern": "^[0-9a-f]{9446}$"
+                }
+              }
+            }
           }
         ],
         "properties": {
@@ -4331,7 +4819,8 @@
               "ed25519",
               "ecdsa-p384-sha384",
               "ed25519-mldsa65",
-              "ecdsa-p384-mldsa65"
+              "ecdsa-p384-mldsa65",
+              "ecdsa-p384-mldsa87"
             ],
             "type": "string"
           },
@@ -4366,12 +4855,12 @@
             "type": "string"
           },
           "signature": {
-            "maxLength": 6810,
+            "maxLength": 9446,
             "minLength": 128,
             "not": {
               "pattern": "[^0-9a-f]"
             },
-            "pattern": "^([0-9a-f]{128}|[0-9a-f]{192}|[0-9a-f]{6746}|[0-9a-f]{6810})$",
+            "pattern": "^([0-9a-f]{128}|[0-9a-f]{192}|[0-9a-f]{6746}|[0-9a-f]{6810}|[0-9a-f]{9446})$",
             "type": "string"
           }
         },
@@ -4506,6 +4995,22 @@
             }
           }
         }
+      },
+      {
+        "if": {
+          "properties": {
+            "algorithm": {
+              "const": "ecdsa-p384-mldsa87"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "signature": {
+              "pattern": "^[0-9a-f]{9446}$"
+            }
+          }
+        }
       }
     ],
     "properties": {
@@ -4515,7 +5020,8 @@
           "ed25519",
           "ecdsa-p384-sha384",
           "ed25519-mldsa65",
-          "ecdsa-p384-mldsa65"
+          "ecdsa-p384-mldsa65",
+          "ecdsa-p384-mldsa87"
         ],
         "type": "string"
       },
@@ -4550,12 +5056,12 @@
         "type": "string"
       },
       "signature": {
-        "maxLength": 6810,
+        "maxLength": 9446,
         "minLength": 128,
         "not": {
           "pattern": "[^0-9a-f]"
         },
-        "pattern": "^([0-9a-f]{128}|[0-9a-f]{192}|[0-9a-f]{6746}|[0-9a-f]{6810})$",
+        "pattern": "^([0-9a-f]{128}|[0-9a-f]{192}|[0-9a-f]{6746}|[0-9a-f]{6810}|[0-9a-f]{9446})$",
         "type": "string"
       }
     },

@@ -119,6 +119,12 @@ fn sealed_aad(format: &str, kdf: &str, salt: &[u8], nonce: &[u8]) -> Vec<u8> {
 /// Under the FIPS policy, only suite 7 (ECDH/ECDSA P-384, HKDF-SHA384,
 /// AES-256-GCM) is usable.
 fn require_approved_suite(suite: Suite) -> Result<()> {
+    if crypto::cnsa() {
+        return Err(Error::new(
+            "policy_mismatch",
+            "The host allows only the CNSA hybrid profile; no MLS cipher suite has a post-quantum key exchange",
+        ));
+    }
     if crypto::fips() && suite != Suite::P384Aes256GcmSha384P384 {
         return Err(Error::new(
             "policy_mismatch",
