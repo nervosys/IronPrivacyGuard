@@ -348,7 +348,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Identity suite; omitted means ipg-public-hybrid-v1, or\nipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy."
+              "description": "Identity suite; omitted means ipg-public-mlkem1024-p384-v1, the CNSA 2.0\nchoice. ipg-public-hybrid-v1 and ipg-public-v1 are made by naming them."
             },
             "operation": {
               "const": "key.generate",

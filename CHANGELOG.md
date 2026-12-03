@@ -6,21 +6,40 @@ Breaking changes are marked. They respond to the NSA's Cybersecurity Advisory
 PP-26-4956 and CISA's alert of 2026-11-30; see
 [the deployment guide](docs/DEPLOYMENT.md#post-quantum-migration).
 
-- **Breaking: new identities default to post-quantum.** `key.generate` without
-  `identity` now makes `ipg-public-hybrid-v1` (ML-KEM-768 with X25519,
-  Ed25519 with ML-DSA-65), and under `--algorithm-policy fips` or `cnsa` it
-  makes `ipg-public-mlkem1024-p384-v1`. It used to make `ipg-public-v1`.
+- **Breaking: new identities default to the CNSA 2.0 identity.** `key.generate`
+  without `identity` now makes `ipg-public-mlkem1024-p384-v1` (ML-KEM-1024 with
+  ECDH P-384, HKDF-SHA-384, AES-256-GCM; ECDSA P-384 and ML-DSA-87, both
+  required), under every policy. It used to make `ipg-public-v1`. This follows
+  NSA's CNSA 2.0 profile ("CNSA first, PQ fallback", the owner's decision of
+  2026-12-03); it is not a validated module and not an NSA-approved
+  configuration. The fallback, `ipg-public-hybrid-v1` (ML-KEM-768 with X25519,
+  Ed25519 with ML-DSA-65: post-quantum, category 3), and `ipg-public-v1`
+  remain available by name; a classical-only identity is never the default.
+  **Opting back:** `--identity ipg-public-hybrid-v1` for the hybrid, or
+  `--identity ipg-public-v1` for the classical identity of 0.4. Signatures made
+  with the default identity are `ecdsa-p384-mldsa87`.
   **Migration:** nothing to do for existing identities. Every
   `ipg-public-v1` secret, public key, envelope, signature, certificate and
   trust snapshot made before keeps decrypting and verifying, and
   `--identity ipg-public-v1` still makes a classical identity for a recipient
   that needs one. A script that relied on the old default, for example by
-  expecting a 64-character fingerprint, must name `--identity ipg-public-v1`.
+  expecting a 64-character fingerprint, must name `--identity ipg-public-v1`;
+  the category-5 identity's fingerprint, key and signature sizes differ, and its
+  secret key file is larger.
   To move a correspondent to post-quantum protection, generate a hybrid
   identity, pin and distribute its fingerprint, rotate to it with `key.rotate`
   (which links the two identities), and retire the old one once its envelopes
   and backups no longer need it; envelopes already sent keep their original
   protection.
+- **Diagnostics for non-CNSA identities.** The JSON outcome of `key.generate`,
+  `encrypt`, `decrypt`, `sign`, `verify`, `stream.sign`, `stream.verify`,
+  `json.sign` and `json.verify` carries a `cnsa` object (`identity`, `status`,
+  `reason`, `recommendation`) when the identity used is not
+  `ipg-public-mlkem1024-p384-v1`: `status` is `pq-hybrid-fallback` for the
+  hybrid identities and `no-post-quantum` for the classical ones, and the
+  recommendation names the CNSA identity. It is diagnostic only: artifacts,
+  policy and errors are unchanged, and the CNSA identity's outcomes omit it.
+  The outcome and call schemas gained the optional field.
 - New identity `ipg-public-mlkem1024-p384-v1`, the category-5 hybrid: IronCrypto's
   MLKEM1024-P384 KEM, HKDF-SHA-384 over its shared secret and AES-256-GCM
   (envelope suite `mlkem1024-p384-hkdf-sha384-aes256gcm`), and an ECDSA P-384

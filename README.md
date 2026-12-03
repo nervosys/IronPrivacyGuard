@@ -44,6 +44,29 @@ This installs the 0.4.1 CLI, including native OpenPGP. Hardware and cloud
 integrations are optional Cargo features; see their sections below. Prebuilt release binaries and
 checksums are published on the [GitHub releases page](https://github.com/nervosys/IronPrivacyGuard/releases).
 
+## Recommended deployment
+
+IronPrivacyGuard is one member of the IronSecurity stack. For the other jobs, use
+the stack's product for each, with the status each has today:
+
+| Job | Use | Status |
+| --- | --- | --- |
+| Files and signatures | IronPrivacyGuard (this tool) | 0.4.1 released; the CNSA default described here is on branch `cnsa-hybrid`, unreleased. Experimental and pre-1.0. |
+| TLS servers and clients | IronSocketLayer, or rustls with IronCrypto's `ic-rustls` provider | IronSocketLayer 0.7.1 and IronCrypto released; check each release's own notes for its key-exchange defaults |
+| Certificates and CAs | IronPKI | 0.4.1 released; its CNSA default is on branch `cnsa-hybrid`, unreleased |
+| Key custody | IronKeys | 0.2.x released |
+| Primitives | IronCrypto | 0.4.0 released; 0.5.0 (which this branch needs) is unreleased |
+| SSH | IronSecureShell | in development, private repository, not released |
+| S/MIME | IronSecureMail | in development, private repository, not released |
+
+Browsers: this stack ships no browser. The accurate recommendation is for the
+servers browsers reach: terminate TLS with IronSocketLayer or `ic-rustls`.
+Current browsers offer X25519MLKEM768 and so get the post-quantum hybrid;
+SecP384r1MLKEM1024 needs a client that offers it, such as IronSocketLayer,
+`ic-rustls` or OpenSSL 3.5 and later. VPN: the stack has no IPsec/IKE or
+WireGuard-compatible VPN today. TUNDRA (private, in development, not yet
+reviewed) is a secure transport, not a VPN product.
+
 ## Build
 
 Requires Rust 1.88 or later and Cargo.
@@ -254,17 +277,30 @@ ipg key public --key alice.ipg-secret.json --output alice.public.json --passphra
 ipg inspect --input alice.public.json
 ```
 
-Without `--identity`, key generation uses the post-quantum hybrid
-`ipg-public-hybrid-v1`. It combines ML-KEM-768 with X25519 for encryption and
-ML-DSA-65 with Ed25519 for composite signatures and certificates, so each stays
-secure if either component is broken. For the highest level, add `--identity
-ipg-public-mlkem1024-p384-v1`: MLKEM1024-P384 key establishment with HKDF-SHA-384
-and AES-256-GCM, and ECDSA P-384 with ML-DSA-87 signatures, both of which must
-verify. Under `--algorithm-policy fips` or `cnsa` (or `IPG_ALGORITHM_POLICY`) that
-identity is the default. Before 0.5 the default was `ipg-public-v1` (X25519 and
-Ed25519, no post-quantum component); it remains available with `--identity
-ipg-public-v1`, and identities created earlier keep working unchanged. See
-[the migration note](CHANGELOG.md). Every other command is unchanged.
+Without `--identity`, key generation makes `ipg-public-mlkem1024-p384-v1`, the
+identity that follows NSA's CNSA 2.0 profile: MLKEM1024-P384 key establishment
+(ML-KEM-1024 with ECDH P-384) with HKDF-SHA-384 and AES-256-GCM, and ECDSA P-384
+with ML-DSA-87 signatures, both of which must verify. It is not a validated
+module and not an NSA-approved configuration. The default never makes a key with
+no post-quantum part.
+
+Two other identities stay available by name:
+
+- `--identity ipg-public-hybrid-v1`, the post-quantum fallback: ML-KEM-768 with
+  X25519 for encryption and ML-DSA-65 with Ed25519 for composite signatures, so
+  each half stays secure if the other is broken. Use it for a correspondent that
+  cannot take the category-5 identity.
+- `--identity ipg-public-v1`, the default before 0.5 (X25519 and Ed25519, no
+  post-quantum component), for a recipient that needs it.
+
+Identities created earlier keep working unchanged. When an operation uses an
+identity other than the CNSA one, its JSON outcome carries a `cnsa` object that
+names the identity, says whether it is a post-quantum fallback or classical
+only, says why it is outside the profile, and recommends the CNSA identity; the
+CNSA identity's outcomes carry no such object. `--algorithm-policy cnsa` (or
+`IPG_ALGORITHM_POLICY=cnsa`) is the exclusive profile and refuses every other
+identity. See [the migration note](CHANGELOG.md). Every other command is
+unchanged.
 
 The generation response includes the public fingerprint. Distribute the public
 file freely, and establish its fingerprint through a trusted channel. Inspection

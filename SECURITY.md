@@ -194,11 +194,12 @@ application can support and agile designs, and encourages hybrids that
 combine schemes based on different mathematical foundations. Neither source
 shows an attack that reaches any parameter set in use. IPG's key exchange is
 post-quantum in two identities, both hybrids of different mathematical
-foundations: `ipg-public-hybrid-v1`, the default since IPG 0.5 (ML-KEM-768 with
-X25519, category 3), and `ipg-public-mlkem1024-p384-v1` (IronCrypto's
-MLKEM1024-P384, category 5, with ECDSA P-384 and ML-DSA-87 signatures), the
-highest level IPG offers. `ipg-public-v1`, the default before 0.5, and the P-384
-identities use classical key agreement alone.
+foundations: `ipg-public-mlkem1024-p384-v1`, the default from IPG 0.5
+(IronCrypto's MLKEM1024-P384, category 5, with ECDSA P-384 and ML-DSA-87
+signatures), the highest level IPG offers, and `ipg-public-hybrid-v1`
+(ML-KEM-768 with X25519, category 3), the post-quantum fallback available by
+name. `ipg-public-v1`, the default before 0.5, and the P-384 identities use
+classical key agreement alone.
 
 The same formalization holds three further papers:
 *Approximate search SVP reduces to SIS and SIVP and, quantumly, to LWE and

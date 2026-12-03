@@ -115,7 +115,7 @@ What remains:
 
 - P-384 identities, optionally with ML-DSA-65;
 - the category-5 hybrid identity `ipg-public-mlkem1024-p384-v1`, which is the
-  default identity under this policy;
+  default identity under every policy and the only one this policy admits;
 - AES-256-GCM, SHA-384, PBKDF2-HMAC-SHA-512, ML-KEM-768 and ML-KEM-1024;
 - MLS suite 7.
 
@@ -208,8 +208,8 @@ recipient's identity is one of the hybrids below.
 | Identity | Key establishment | Signatures | Level |
 | --- | --- | --- | --- |
 | `ipg-public-v1` (default before 0.5) | X25519 | Ed25519 | classical |
-| `ipg-public-hybrid-v1` (default) | ML-KEM-768 with X25519, HKDF-SHA-256, ChaCha20-Poly1305 | Ed25519 with ML-DSA-65 | category 3 |
-| `ipg-public-mlkem1024-p384-v1` (default under `fips` and `cnsa`) | MLKEM1024-P384, HKDF-SHA-384, AES-256-GCM | ECDSA P-384 and ML-DSA-87, both required | category 5 |
+| `ipg-public-hybrid-v1` (post-quantum fallback, by name) | ML-KEM-768 with X25519, HKDF-SHA-256, ChaCha20-Poly1305 | Ed25519 with ML-DSA-65 | category 3 |
+| `ipg-public-mlkem1024-p384-v1` (default) | MLKEM1024-P384, HKDF-SHA-384, AES-256-GCM | ECDSA P-384 and ML-DSA-87, both required | category 5 |
 | `ipg-public-p384-v1` | P-384 ECDH | ECDSA P-384 | classical (CNSA 1.0 curve) |
 | `ipg-public-p384-mldsa65-v1` | P-384 ECDH, not post-quantum | ECDSA P-384 with ML-DSA-65 | signatures only |
 
@@ -306,7 +306,7 @@ presented as one. Each action's heading is quoted.
 | 2. "Move TLS services to TLS 1.3 with approved crypto profiles" | IPG runs no TLS service and has no negotiating peer. Its one TLS client, the AWS KMS provider, uses TLS 1.3 through IronSocketLayer; with `IPG_KMS_FIPS=1` it narrows key exchange to P-384 or P-256 with AES-GCM. That client offers no RFC 10024 hybrid group, and P-256 is a curve the advisory asks to remove. Changing it belongs to IronKeys and IronSocketLayer. | Configure the TLS services around IPG, including the MCP HTTP transport if it is ever exposed beyond loopback (it must not be). |
 | 3. "Stand up PQC Certificate Authorities and roots of trust" | Not a CA. Trust snapshots pin identities by fingerprint, and under the CNSA profile only `ipg-public-mlkem1024-p384-v1` identities can be used. TPM attestation verifies vendor RSA and ECDSA certificate chains; it is refused under the CNSA profile. | Operate the CAs and roots of trust (IronPKI in this stack). |
 | 4. "Replace or reconfigure certificates, PKI, and code signing" | IPG's signing operations (detached, JSON, DSSE provenance, stream, approval, audit checkpoint, revocation, validity, rotation and grant) sign with the signer identity's suite, so an `ipg-public-mlkem1024-p384-v1` signer produces `ecdsa-p384-mldsa87`, both signatures required. `key.rotate` links an old identity to its successor; `trust.revoke` removes the old one from a snapshot. | Re-sign artifacts with post-quantum identities, track who owns each signing identity, remove old identities from trust stores, and include identities that cannot change in the mitigation plan. |
-| 5. "Update and upgrade software and firmware to enable PQC" | New identities default to a hybrid (`ipg-public-hybrid-v1`, or `ipg-public-mlkem1024-p384-v1` under `fips`), so no non-PQC default is left in place for software keys. For the action's "configure the product to exclusively use the approved cryptography profile", `--algorithm-policy cnsa` permits only the category-5 hybrid identity and refuses every other suite and mechanism; a test enumerates the profile and fails on any outsider (see section 3). | Upgrade IPG and IronCrypto, set `--algorithm-policy cnsa` (MCP) or `IPG_ALGORITHM_POLICY=cnsa` (direct CLI) where the profile is required, and record hardware, TPM and KMS identities, which stay P-384-only, as risks in the mitigation plan. |
+| 5. "Update and upgrade software and firmware to enable PQC" | New identities default to the category-5 hybrid `ipg-public-mlkem1024-p384-v1`, so no non-PQC default is left in place for software keys; `ipg-public-hybrid-v1` is the named post-quantum fallback. For the action's "configure the product to exclusively use the approved cryptography profile", `--algorithm-policy cnsa` permits only the category-5 hybrid identity and refuses every other suite and mechanism; a test enumerates the profile and fails on any outsider (see section 3). | Upgrade IPG and IronCrypto, set `--algorithm-policy cnsa` (MCP) or `IPG_ALGORITHM_POLICY=cnsa` (direct CLI) where the profile is required, and record hardware, TPM and KMS identities, which stay P-384-only, as risks in the mitigation plan. |
 | 6. "Triage non-upgradable systems and add live detection for residual weak cryptography" | IPG sends no traffic of its own to detect. `ipg inspect` finds classical envelopes and identities at rest. For the action's interim, "update to use CNSA 1.0 algorithms", the P-384 identities and hardware, TPM and KMS custody remain available outside the CNSA profile. | Mitigation plans, isolation and live traffic detection. |
 
 #### The press release (source 1)
@@ -337,8 +337,8 @@ Intelligence; the NSA's press release says "Frontier SI companies" disclosed
 "recent discoveries that impact the security of some cryptographic systems
 currently in use", without naming them), and urges industry and government
 to "expeditiously upgrade our digital infrastructure". It adds no concrete
-action for IPG; the hybrid default and the category-5 identity are IPG's
-upgrade.
+action for IPG; the category-5 default identity and the named hybrid fallback
+are IPG's upgrade.
 
 #### The CISA alert (source 5)
 
@@ -510,6 +510,10 @@ An assessor will ask for:
   document IronEvidence writes from it, with your SSP's statement of how you
   close each gap.
 - **POA&M:** the item for SC.L2-3.13.11.
+
+## Recommended deployment
+
+See [the README](../README.md#recommended-deployment) for the IronSecurity product to use for TLS, SSH, S/MIME, PKI and key custody, with the status each has today. IPG follows the CNSA 2.0 profile by default for the files and signatures it makes; it does not terminate TLS, run SSH or provide a VPN.
 
 ## What this does not change
 

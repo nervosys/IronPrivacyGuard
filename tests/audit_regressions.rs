@@ -30,9 +30,16 @@ impl Fixture {
         self.dir.path().join(name).display().to_string()
     }
     fn identity(&self, name: &str) -> String {
-        let made = call(json!({"operation":"key.generate","output":self.path(name),
-            "passphrase_file":self.path("pass")}))
-        .unwrap();
+        self.identity_of(name, None)
+    }
+    /// An identity of a named suite; the default suite when `identity` is None.
+    fn identity_of(&self, name: &str, identity: Option<&str>) -> String {
+        let mut request = json!({"operation":"key.generate","output":self.path(name),
+            "passphrase_file":self.path("pass")});
+        if let Some(identity) = identity {
+            request["identity"] = json!(identity);
+        }
+        let made = call(request).unwrap();
         call(json!({"operation":"key.public","key":self.path(name),
             "output":self.path(&format!("{name}.public")),"passphrase_file":self.path("pass")}))
         .unwrap();
@@ -583,7 +590,8 @@ fn audit_logs_report_regressions_repair_tails_and_respect_foreign_locks() {
 #[test]
 fn fips_host_policy_refuses_non_approved_algorithms() {
     let f = Fixture::new();
-    let agent = f.identity("agent");
+    // A classical identity, named: the default is now the category-5 one.
+    let agent = f.identity_of("agent", Some("ipg-public-v1"));
     let fips = Host {
         fips: true,
         ..Host::default()

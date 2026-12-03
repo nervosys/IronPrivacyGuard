@@ -97,17 +97,14 @@ impl SoftwareIdentity {
             Self::MlKem1024P384 => crypto::Suite::MlKem1024P384,
         }
     }
-    /// The identity `key.generate` creates when none is named: the post-quantum
-    /// hybrid `ipg-public-hybrid-v1`, or under the FIPS policy or the CNSA profile,
-    /// which refuse its X25519 and Ed25519 halves, `ipg-public-mlkem1024-p384-v1`.
-    /// Before IPG 0.5 the default was the classical `ipg-public-v1`; existing
-    /// identities of every suite remain readable and usable.
-    pub fn default_for(host: &Host) -> Self {
-        if host.fips || host.cnsa {
-            Self::MlKem1024P384
-        } else {
-            Self::Hybrid
-        }
+    /// The identity `key.generate` creates when none is named: the CNSA 2.0
+    /// choice `ipg-public-mlkem1024-p384-v1`, under every policy. The PQ/T hybrid
+    /// `ipg-public-hybrid-v1` (ML-KEM-768 with X25519, Ed25519 with ML-DSA-65) and
+    /// the classical `ipg-public-v1` stay available by name. Before IPG 0.5 the
+    /// default was `ipg-public-v1`; existing identities of every suite remain
+    /// readable and usable.
+    pub fn default_for(_host: &Host) -> Self {
+        Self::MlKem1024P384
     }
 }
 
@@ -138,8 +135,8 @@ pub enum Request {
     KeyGenerate {
         output: String,
         passphrase_file: String,
-        /// Identity suite; omitted means ipg-public-hybrid-v1, or
-        /// ipg-public-mlkem1024-p384-v1 under the fips or cnsa algorithm policy.
+        /// Identity suite; omitted means ipg-public-mlkem1024-p384-v1, the CNSA 2.0
+        /// choice. ipg-public-hybrid-v1 and ipg-public-v1 are made by naming them.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         identity: Option<SoftwareIdentity>,
     },
@@ -1008,6 +1005,58 @@ pub struct Call {
     pub request: Request,
 }
 
+/// Reported when an operation uses an identity outside the CNSA 2.0 profile
+/// (`ipg-public-mlkem1024-p384-v1`). Diagnostics only: nothing about the
+/// operation, its artifacts or its protocol messages changes.
+#[derive(Serialize, JsonSchema)]
+pub struct CnsaDiagnostic {
+    /// The identity suite that was used.
+    pub identity: String,
+    /// "pq-hybrid-fallback" (a post-quantum hybrid, accepted as the default's
+    /// fallback) or "no-post-quantum" (classical only).
+    pub status: &'static str,
+    /// What was used and why it is not the CNSA 2.0 choice.
+    pub reason: String,
+    /// The CNSA 2.0 option.
+    pub recommendation: String,
+}
+impl CnsaDiagnostic {
+    /// None for the CNSA identity itself.
+    pub fn for_suite(suite: crypto::Suite) -> Option<Self> {
+        let (status, detail) = match suite {
+            crypto::Suite::MlKem1024P384 => return None,
+            crypto::Suite::Hybrid => (
+                "pq-hybrid-fallback",
+                "ML-KEM-768 with X25519 and Ed25519 with ML-DSA-65: post-quantum, but not ML-KEM-1024 with P-384 and ML-DSA-87",
+            ),
+            crypto::Suite::P384MlDsa => (
+                "pq-hybrid-fallback",
+                "P-384 ECDH with ECDSA P-384 and ML-DSA-65: the signature has a post-quantum part, the key establishment has none",
+            ),
+            crypto::Suite::Curve25519 => (
+                "no-post-quantum",
+                "X25519 and Ed25519: classical only, open to harvest-now-decrypt-later",
+            ),
+            crypto::Suite::P384 => (
+                "no-post-quantum",
+                "P-384 ECDH and ECDSA: classical only, open to harvest-now-decrypt-later",
+            ),
+        };
+        let identity = suite.key_format();
+        Some(Self {
+            identity: identity.into(),
+            status,
+            reason: format!(
+                "This operation used {identity} ({detail}). The CNSA 2.0 identity was not used because the key or artifact was made with another suite, which was chosen explicitly or predates the default."
+            ),
+            recommendation: format!(
+                "Use {}: ML-KEM-1024 with ECDH P-384, HKDF-SHA-384 and AES-256-GCM, and ECDSA P-384 with ML-DSA-87, both required. Make one with key.generate (no identity) and move to it with key.rotate. IronPrivacyGuard makes it; it is one way to get it, and any implementation of the profile will do. `--algorithm-policy cnsa` refuses everything else.",
+                crate::crypto::MLKEM1024_P384_KEY_FORMAT
+            ),
+        })
+    }
+}
+
 #[derive(Serialize, JsonSchema)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Outcome {
@@ -1081,6 +1130,9 @@ pub enum Outcome {
         /// "hardware" or "service" when a device or KMS performed the private-key operation.
         #[serde(skip_serializing_if = "Option::is_none")]
         custody: Option<Custody>,
+        /// Present when the identity used is not the CNSA 2.0 identity.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        cnsa: Option<CnsaDiagnostic>,
     },
     Verified {
         valid: bool,
@@ -1090,6 +1142,9 @@ pub enum Outcome {
         /// Authority the signer's delegation grant conferred, when one was required.
         #[serde(skip_serializing_if = "Option::is_none")]
         delegation: Option<delegation::Authority>,
+        /// Present when the signer's identity is not the CNSA 2.0 identity.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        cnsa: Option<CnsaDiagnostic>,
     },
     GrantVerified {
         authority: delegation::Authority,
@@ -1622,7 +1677,18 @@ fn save<T: Serialize>(
         policy_digest: None,
         policy_checked_at: None,
         custody: None,
+        cnsa: None,
     })
+}
+
+/// Attach the CNSA diagnostic for the identity an operation used.
+fn with_cnsa(mut outcome: Outcome, suite: Option<crypto::Suite>) -> Outcome {
+    if let (Outcome::Artifact { cnsa, .. } | Outcome::Verified { cnsa, .. }, Some(suite)) =
+        (&mut outcome, suite)
+    {
+        *cnsa = CnsaDiagnostic::for_suite(suite);
+    }
+    outcome
 }
 /// Whether any request string is inline data or a returned-output target.
 fn uses_inline(value: &Value) -> bool {
@@ -2144,7 +2210,10 @@ fn execute_guarded(request: Request, host: &Host) -> Result<Outcome> {
                 .suite();
             let key = crypto::generate_identity(suite, &password(&passphrase_file)?)?;
             let fingerprint = key.public.fingerprint.clone();
-            save(output, &key, "secret_key", Some(fingerprint))
+            Ok(with_cnsa(
+                save(output, &key, "secret_key", Some(fingerprint))?,
+                Some(suite),
+            ))
         }
         Request::KeyPublic {
             key,
@@ -2455,9 +2524,13 @@ fn execute_guarded(request: Request, host: &Host) -> Result<Outcome> {
                 ));
             }
             let envelope = crypto::encrypt(&public, &expected_fingerprint, &data)?;
-            Ok(with_policy(
-                save(output, &envelope, "envelope", Some(public.fingerprint))?,
-                digest,
+            let suite = public.suite().ok();
+            Ok(with_cnsa(
+                with_policy(
+                    save(output, &envelope, "envelope", Some(public.fingerprint))?,
+                    digest,
+                ),
+                suite,
             ))
         }
         Request::Decrypt {
@@ -2484,6 +2557,11 @@ fn execute_guarded(request: Request, host: &Host) -> Result<Outcome> {
                     policy_digest: None,
                     policy_checked_at: None,
                     custody: None,
+                    cnsa: key
+                        .public()
+                        .suite()
+                        .ok()
+                        .and_then(CnsaDiagnostic::for_suite),
                 },
                 identity.custody(),
             ))
@@ -2502,14 +2580,17 @@ fn execute_guarded(request: Request, host: &Host) -> Result<Outcome> {
             let identity = provider::open(&key, credential.as_deref().map(Vec::as_slice), host)?;
             let signature = crypto::sign_with(&*identity, &data)?;
             Ok(with_custody(
-                with_policy(
-                    save(
-                        output,
-                        &signature,
-                        "signature",
-                        Some(key.public().fingerprint.clone()),
-                    )?,
-                    digest,
+                with_cnsa(
+                    with_policy(
+                        save(
+                            output,
+                            &signature,
+                            "signature",
+                            Some(key.public().fingerprint.clone()),
+                        )?,
+                        digest,
+                    ),
+                    key.public().suite().ok(),
                 ),
                 identity.custody(),
             ))
@@ -2528,14 +2609,17 @@ fn execute_guarded(request: Request, host: &Host) -> Result<Outcome> {
             let identity = provider::open(&key, credential.as_deref().map(Vec::as_slice), host)?;
             let signature = stream_signature::sign(&*identity, &mut inline::open(&input)?)?;
             Ok(with_custody(
-                with_policy(
-                    save(
-                        output,
-                        &signature,
-                        "stream_signature",
-                        Some(key.public().fingerprint.clone()),
-                    )?,
-                    digest,
+                with_cnsa(
+                    with_policy(
+                        save(
+                            output,
+                            &signature,
+                            "stream_signature",
+                            Some(key.public().fingerprint.clone()),
+                        )?,
+                        digest,
+                    ),
+                    key.public().suite().ok(),
                 ),
                 identity.custody(),
             ))
@@ -2566,6 +2650,7 @@ fn execute_guarded(request: Request, host: &Host) -> Result<Outcome> {
             )?;
             Ok(Outcome::Verified {
                 valid: true,
+                cnsa: public.suite().ok().and_then(CnsaDiagnostic::for_suite),
                 fingerprint: public.fingerprint,
                 policy_checked_at: digest.as_ref().map(|e| e.checked_at),
                 policy_digest: digest.map(|e| e.digest),
@@ -2593,6 +2678,7 @@ fn execute_guarded(request: Request, host: &Host) -> Result<Outcome> {
                 delegated(delegation.as_ref(), &public, "sign", policy.as_ref(), None)?;
             Ok(Outcome::Verified {
                 valid: true,
+                cnsa: public.suite().ok().and_then(CnsaDiagnostic::for_suite),
                 fingerprint: public.fingerprint,
                 policy_checked_at: digest.as_ref().map(|e| e.checked_at),
                 policy_digest: digest.map(|e| e.digest),
@@ -2831,6 +2917,7 @@ fn execute_guarded(request: Request, host: &Host) -> Result<Outcome> {
                 policy_digest: None,
                 policy_checked_at: None,
                 custody: None,
+                cnsa: None,
             })
         }
         Request::AuditAppend { log, event } => {
@@ -3101,14 +3188,17 @@ fn execute_guarded(request: Request, host: &Host) -> Result<Outcome> {
             let identity = provider::open(&key, credential.as_deref().map(Vec::as_slice), host)?;
             let signature = json_signature::sign(&*identity, &data)?;
             Ok(with_custody(
-                with_policy(
-                    save(
-                        output,
-                        &signature,
-                        "json_signature",
-                        Some(key.public().fingerprint.clone()),
-                    )?,
-                    digest,
+                with_cnsa(
+                    with_policy(
+                        save(
+                            output,
+                            &signature,
+                            "json_signature",
+                            Some(key.public().fingerprint.clone()),
+                        )?,
+                        digest,
+                    ),
+                    key.public().suite().ok(),
                 ),
                 identity.custody(),
             ))
@@ -3139,6 +3229,7 @@ fn execute_guarded(request: Request, host: &Host) -> Result<Outcome> {
             )?;
             Ok(Outcome::Verified {
                 valid: true,
+                cnsa: public.suite().ok().and_then(CnsaDiagnostic::for_suite),
                 fingerprint: public.fingerprint,
                 policy_checked_at: digest.as_ref().map(|e| e.checked_at),
                 policy_digest: digest.map(|e| e.digest),

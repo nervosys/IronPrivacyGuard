@@ -1,9 +1,10 @@
 //! The default identity (D2) and the exclusive CNSA profile (CSA action 5).
 //!
-//! New identities default to the post-quantum hybrid `ipg-public-hybrid-v1`,
-//! or to `ipg-public-mlkem1024-p384-v1` under the FIPS policy or the CNSA
-//! profile. Identities made before IPG 0.5 under the classical default
-//! `ipg-public-v1` stay readable and usable.
+//! New identities default to the CNSA 2.0 identity
+//! `ipg-public-mlkem1024-p384-v1`, under every policy. The PQ/T hybrid
+//! `ipg-public-hybrid-v1` and the classical `ipg-public-v1` are made by name
+//! and report themselves as outside the CNSA profile. Identities made before
+//! stay readable and usable.
 use ipg_json::{Value, json};
 use iron_privacy_guard::{
     Request, crypto, execute_with,
@@ -97,31 +98,51 @@ fn cnsa() -> Host {
 }
 
 #[test]
-fn new_identities_default_to_the_hybrid_and_classical_ones_still_work() {
+fn new_identities_default_to_the_cnsa_identity_and_the_others_still_work() {
     let f = Fixture::new();
     let any = Host::default();
-    let fingerprint = f.identity(&any, "default", None).unwrap();
-    assert_eq!(f.read("default")["format"], crypto::HYBRID_SECRET_FORMAT);
-    assert_eq!(
-        f.read("default.public")["format"],
-        crypto::HYBRID_KEY_FORMAT
-    );
-    f.round_trip(&any, "default", &fingerprint).unwrap();
-    assert_eq!(f.read("default.ipg")["suite"], crypto::HYBRID_SUITE);
-    assert_eq!(f.read("default.sig")["algorithm"], crypto::COMPOSITE);
+    // With nothing chosen, under every policy, the identity is the CNSA one.
+    for (name, host) in [("default", &any), ("fips", &fips()), ("cnsa", &cnsa())] {
+        let fingerprint = f.identity(host, name, None).unwrap();
+        assert_eq!(f.read(name)["format"], crypto::MLKEM1024_P384_SECRET_FORMAT);
+        assert_eq!(
+            f.read(&format!("{name}.public"))["format"],
+            crypto::MLKEM1024_P384_KEY_FORMAT
+        );
+        f.round_trip(host, name, &fingerprint).unwrap();
+        assert_eq!(
+            f.read(&format!("{name}.ipg"))["suite"],
+            crypto::MLKEM1024_P384_SUITE
+        );
+        // ECDSA P-384 and ML-DSA-87, both required.
+        assert_eq!(
+            f.read(&format!("{name}.sig"))["algorithm"],
+            crypto::P384_MLDSA87
+        );
+    }
+    let default = f.identity(&any, "default2", None).unwrap();
 
-    // The former default stays available by name and keeps working.
+    // The post-quantum hybrid is the fallback, available by name.
+    let hybrid = f
+        .identity(&any, "hybrid", Some(crypto::HYBRID_KEY_FORMAT))
+        .unwrap();
+    assert_eq!(f.read("hybrid")["format"], crypto::HYBRID_SECRET_FORMAT);
+    f.round_trip(&any, "hybrid", &hybrid).unwrap();
+    assert_eq!(f.read("hybrid.ipg")["suite"], crypto::HYBRID_SUITE);
+    assert_eq!(f.read("hybrid.sig")["algorithm"], crypto::COMPOSITE);
+
+    // The classical identity stays available by name and keeps working.
     let classical = f
         .identity(&any, "classical", Some(crypto::KEY_FORMAT))
         .unwrap();
     assert_eq!(f.read("classical.public")["format"], crypto::KEY_FORMAT);
     f.round_trip(&any, "classical", &classical).unwrap();
-    // The migration path: rotate the classical identity to a post-quantum one,
-    // both countersigning, and verify the chain from the old pin.
+    // The migration path: rotate the classical identity to the CNSA one, both
+    // countersigning, and verify the chain from the old pin.
     run(
         json!({"operation":"key.rotate","key":f.path("classical"),"passphrase_file":f.path("pass"),
-            "expected_fingerprint":classical,"next_key":f.path("default"),
-            "next_passphrase_file":f.path("pass"),"expected_next_fingerprint":fingerprint,
+            "expected_fingerprint":classical,"next_key":f.path("default2"),
+            "next_passphrase_file":f.path("pass"),"expected_next_fingerprint":default,
             "reason":"upgraded","output":f.path("rotation")}),
         &any,
     )
@@ -132,23 +153,87 @@ fn new_identities_default_to_the_hybrid_and_classical_ones_still_work() {
         &any,
     )
     .unwrap();
-    assert!(verified.to_string().contains(&fingerprint));
+    assert!(verified.to_string().contains(&default));
+}
 
-    // Under the FIPS policy and the CNSA profile, which refuse the hybrid's
-    // X25519 and Ed25519 halves, the default is the category-5 identity.
-    for (name, host) in [("fips", fips()), ("cnsa", cnsa())] {
-        let fingerprint = f.identity(&host, name, None).unwrap();
-        assert_eq!(f.read(name)["format"], crypto::MLKEM1024_P384_SECRET_FORMAT);
-        assert_eq!(f.read(name)["kdf"], crypto::APPROVED_SECRET_KDF);
-        f.round_trip(&host, name, &fingerprint).unwrap();
-        assert_eq!(
-            f.read(&format!("{name}.ipg"))["suite"],
-            crypto::MLKEM1024_P384_SUITE
-        );
-        assert_eq!(
-            f.read(&format!("{name}.sig"))["algorithm"],
-            crypto::P384_MLDSA87
-        );
+/// D6: an operation that uses an identity outside the CNSA profile says so in
+/// its JSON outcome and recommends the CNSA identity; the CNSA identity's own
+/// outcomes carry no such object. Nothing else about the outcome changes.
+#[test]
+fn non_cnsa_identities_are_reported_with_a_recommendation() {
+    let f = Fixture::new();
+    let any = Host::default();
+    let cnsa_fp = f.identity(&any, "cnsa", None).unwrap();
+    let hybrid = f
+        .identity(&any, "hybrid", Some(crypto::HYBRID_KEY_FORMAT))
+        .unwrap();
+    let classical = f
+        .identity(&any, "classical", Some(crypto::KEY_FORMAT))
+        .unwrap();
+    let generated = |name: &str, identity: Option<&str>| {
+        let mut request = json!({"operation":"key.generate","output":f.path(&format!("{name}.again")),
+            "passphrase_file":f.path("pass")});
+        if let Some(identity) = identity {
+            request["identity"] = json!(identity);
+        }
+        run(request, &any).unwrap()
+    };
+    assert!(generated("cnsa", None).get("cnsa").is_none());
+    let named = generated("hybrid", Some(crypto::HYBRID_KEY_FORMAT));
+    assert_eq!(named["cnsa"]["identity"], crypto::HYBRID_KEY_FORMAT);
+
+    let outcomes = |name: &str, fingerprint: &str| {
+        let encrypt = run(
+            json!({"operation":"encrypt","input":f.path("doc"),"output":f.path(&format!("{name}.ipg")),
+                "recipient":f.path(&format!("{name}.public")),"expected_fingerprint":fingerprint,"policy":null}),
+            &any,
+        )
+        .unwrap();
+        let decrypt = run(
+            json!({"operation":"decrypt","input":f.path(&format!("{name}.ipg")),
+                "output":f.path(&format!("{name}.out")),"key":f.path(name),"passphrase_file":f.path("pass")}),
+            &any,
+        )
+        .unwrap();
+        let sign = run(
+            json!({"operation":"sign","input":f.path("doc"),"output":f.path(&format!("{name}.sig")),
+                "key":f.path(name),"passphrase_file":f.path("pass"),"policy":null}),
+            &any,
+        )
+        .unwrap();
+        let verify = run(
+            json!({"operation":"verify","input":f.path("doc"),"signature":f.path(&format!("{name}.sig")),
+                "signer":f.path(&format!("{name}.public")),"expected_fingerprint":fingerprint,"policy":null}),
+            &any,
+        )
+        .unwrap();
+        [encrypt, decrypt, sign, verify]
+    };
+    for outcome in outcomes("cnsa", &cnsa_fp) {
+        assert!(outcome.get("cnsa").is_none(), "{outcome}");
+    }
+    for (name, fingerprint, status) in [
+        ("hybrid", &hybrid, "pq-hybrid-fallback"),
+        ("classical", &classical, "no-post-quantum"),
+    ] {
+        for outcome in outcomes(name, fingerprint) {
+            let report = &outcome["cnsa"];
+            assert_eq!(report["status"], status, "{name}: {outcome}");
+            assert!(
+                report["reason"]
+                    .as_str()
+                    .unwrap()
+                    .contains(report["identity"].as_str().unwrap())
+            );
+            assert!(
+                report["recommendation"]
+                    .as_str()
+                    .unwrap()
+                    .contains(crypto::MLKEM1024_P384_KEY_FORMAT)
+            );
+            // The result itself is unchanged by the report.
+            assert!(outcome["fingerprint"].is_string());
+        }
     }
 }
 

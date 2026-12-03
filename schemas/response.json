@@ -441,6 +441,34 @@
       ],
       "type": "string"
     },
+    "CnsaDiagnostic": {
+      "description": "Reported when an operation uses an identity outside the CNSA 2.0 profile\n(`ipg-public-mlkem1024-p384-v1`). Diagnostics only: nothing about the\noperation, its artifacts or its protocol messages changes.",
+      "properties": {
+        "identity": {
+          "description": "The identity suite that was used.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "What was used and why it is not the CNSA 2.0 choice.",
+          "type": "string"
+        },
+        "recommendation": {
+          "description": "The CNSA 2.0 option.",
+          "type": "string"
+        },
+        "status": {
+          "description": "\"pq-hybrid-fallback\" (a post-quantum hybrid, accepted as the default's\nfallback) or \"no-post-quantum\" (classical only).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "identity",
+        "status",
+        "reason",
+        "recommendation"
+      ],
+      "type": "object"
+    },
     "Comparison": {
       "properties": {
         "base_digest": {
@@ -1469,6 +1497,17 @@
                 "artifact_type": {
                   "type": "string"
                 },
+                "cnsa": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/CnsaDiagnostic"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Present when the identity used is not the CNSA 2.0 identity."
+                },
                 "custody": {
                   "anyOf": [
                     {
@@ -1517,6 +1556,17 @@
             },
             {
               "properties": {
+                "cnsa": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/CnsaDiagnostic"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Present when the signer's identity is not the CNSA 2.0 identity."
+                },
                 "delegation": {
                   "anyOf": [
                     {
