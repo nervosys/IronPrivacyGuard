@@ -141,11 +141,12 @@ not mapped here.
 Advisory "Immediate Actions to Push Toward Post-Quantum" (2026-12-01) once the
 owner supplies the PDF. Until then nothing below is attributed to it. -->
 The [ONCD, NSA and CISA joint statement](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662453/joint-statement-from-oncd-nsa-and-cisa-on-recent-advances-in-cryptographic-and/)
-of the same day reports that frontier AI companies disclosed "recent
-discoveries that impact the security of some cryptographic systems currently
-in use", judges that they "do not present an immediate and widespread
-threat", and urges industry and government to "expeditiously upgrade"
-infrastructure. It adds no obligation for IPG.
+of the same day assesses that "recent SI advances do not present an
+immediate and widespread threat to that cryptography" (SI is Super
+Intelligence; NSA's press release says "Frontier SI companies" disclosed
+"recent discoveries that impact the security of some cryptographic systems
+currently in use", without naming them), and urges industry and government
+to "expeditiously upgrade" infrastructure. It adds no obligation for IPG.
 
 What follows is IPG's own guidance, not a requirement of either document.
 Inventory the actual identity format, encryption and signature algorithms,
