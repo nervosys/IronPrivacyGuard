@@ -251,7 +251,7 @@ bear on an MCP deployment:
   IPG: rehearse revoking an exposed credential, and checking the last
   independently stored audit checkpoint after a suspected tampering.
 - **Outbound traffic.** "Examine outgoing network traffic for activity that
-  deviates from a system's normal operations." For IPG: watch the MCP host's
+  deviates from a system's normal operations ..." For IPG: watch the MCP host's
   outbound connections as well as inbound ones. The alert also asks that logs
   be collected and offloaded to a SIEM that defenders protect from tampering.
 
